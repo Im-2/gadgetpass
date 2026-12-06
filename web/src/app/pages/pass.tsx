@@ -9,7 +9,10 @@ import { parseHash } from '../router.tsx';
 import { appUrl } from '../../links.ts';
 import { store } from '../store.ts';
 import { PassSheet, dayTime } from '../passview.tsx';
-import { connectBrowserWallet, short, testWallet, type Wallet } from '../wallet.tsx';
+import { short, useWallet } from '../wallet.tsx';
+import { useDiscoveredWallets } from '../../wallet/discover.ts';
+import { friendlyError } from '../../wallet/errors.ts';
+import { isPhone, metamaskMobileLink, okxMobileLink } from '../../wallet/links.ts';
 
 type Load =
   | { s: 'loading' }
@@ -21,7 +24,8 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export function PublicPass({ id }: { id: number }) {
   const [load, setLoad] = useState<Load>({ s: 'loading' });
   const [accepted, setAccepted] = useState<{ tx: Hex; owner: string; timestamp: number } | null>(null);
-  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const { wallet, chainOk, openModal, switchNetwork, disconnect } = useWallet();
+  const found = useDiscoveredWallets();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -64,6 +68,7 @@ export function PublicPass({ id }: { id: number }) {
 
   const accept = async (l: Extract<Load, { s: 'ok' }>) => {
     if (!wallet) return;
+    if (!chainOk) return setErr('Your wallet is on a different network. Switch to X Layer first.');
     setBusy(true); setErr('');
     try {
       await acceptPass(wallet.client, id);
@@ -76,7 +81,7 @@ export function PublicPass({ id }: { id: number }) {
       const next = { ...l, chain: fresh };
       setLoad(next);
       await download(next, a);
-    } catch (e) { setErr(((e as { shortMessage?: string }).shortMessage ?? (e as Error).message) || 'Something went wrong.'); } finally { setBusy(false); }
+    } catch (e) { setErr(friendlyError(e, 'send')); } finally { setBusy(false); }
   };
 
   if (load.s === 'loading') return <div className="wrap screen"><p className="muted" role="status">Reading pass {id} from the network…</p></div>;
@@ -116,14 +121,23 @@ export function PublicPass({ id }: { id: number }) {
             <h2 className="a-h">Accept and sign</h2>
             <p>Accepting is recorded permanently and signed from your digital wallet (an app that proves who you are). It starts the warranty. You put no money down: only the shop has paid a deposit. Your wallet may charge a small network fee. {canAccept ? '' : l.chain.funded ? '' : 'The shop has not locked the deposit yet.'}</p>
             {!wallet ? (
-              <div className="a-actions">
-                {CONFIG.ready && CONFIG.isLocal && <button className="pill" type="button" data-testid="use-test-buyer" onClick={() => setWallet(testWallet('buyer'))}>Use the test buyer wallet (local copy, mock)</button>}
-                <button className="pill" type="button" onClick={async () => { try { setErr(''); setWallet(await connectBrowserWallet()); } catch (e) { setErr((e as Error).message); } }}>Connect a wallet</button>
-              </div>
+              found.settled && found.wallets.length === 0 && isPhone() ? (
+                <div className="phonewallet" data-testid="phone-no-wallet">
+                  <p><b>This browser has no wallet.</b> You can read everything above without one. To accept, open this page inside a wallet app that has a built-in browser:</p>
+                  <div className="a-actions">
+                    <a className="pill" href={okxMobileLink(location.href)} data-testid="open-in-okx">Open in OKX Wallet</a>
+                    <a className="pill" href={metamaskMobileLink(location.href)} data-testid="open-in-metamask">Open in MetaMask</a>
+                  </div>
+                  <p className="muted">Don't have one yet? Install the app first, then scan the QR code again or tap the button.</p>
+                </div>
+              ) : (
+                <div className="a-actions"><button className="pill" type="button" data-testid="connect-to-accept" onClick={openModal}>Connect wallet</button></div>
+              )
             ) : (
               <>
-                <p className="muted">Connected: <code>{short(wallet.address)}</code> {wallet.kind === 'test' ? '(test wallet, mock)' : ''} <button className="linkbtn" type="button" onClick={() => setWallet(null)}>Change</button></p>
-                <div><Pill disabled={!canAccept || busy} onClick={() => accept(l)}>{busy ? 'Waiting for the network…' : 'Accept and sign'}</Pill></div>
+                <p className="muted">Connected: {wallet.name} <code>{short(wallet.address)}</code> <button className="linkbtn" type="button" onClick={disconnect}>Disconnect</button></p>
+                {!chainOk && <div className="notice" role="alert" data-testid="wrong-network-pass">Your wallet is on a different network. <button type="button" className="linkbtn" onClick={switchNetwork}>Switch to X Layer</button></div>}
+                <div><Pill disabled={!canAccept || busy || !chainOk} onClick={() => accept(l)}>{busy ? 'Waiting for your wallet…' : 'Accept and sign'}</Pill></div>
               </>
             )}
             {err && <div className="notice" role="alert">{err}</div>}

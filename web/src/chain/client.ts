@@ -1,7 +1,6 @@
 // Everything that talks to the chain: reads, the agreement checker's chain view, and the shop / buyer actions.
 import type { Abi } from 'viem';
-import { createPublicClient, createWalletClient, custom, http, keccak256, toHex, parseAbi, getAddress, type Hex, type Address, type PublicClient, type WalletClient } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { createPublicClient, http, keccak256, toHex, parseAbi, getAddress, type Hex, type Address, type PublicClient, type WalletClient } from 'viem';
 import abiJson from './gadgetpass.abi.json';
 import { CONFIG, type ReadyConfig } from '../config.ts';
 import { appUrl } from '../links.ts';
@@ -13,9 +12,6 @@ const ERC20 = parseAbi(['function approve(address,uint256) returns (bool)', 'fun
 
 export type Role = 'shop' | 'buyer' | 'repairer';
 export const ROLE_LABEL: Record<Role, string> = { shop: 'Shop', buyer: 'Buyer', repairer: 'Repairer' };
-/** Throwaway wallets for the local copy only. Index 0 deployed the contract. The keys are public, derived from a fixed text, and hold no real money. */
-export const TEST_WALLET_INDEX: Record<'shop' | 'buyer' | 'primaryRepairer' | 'backupRepairer', number> = { shop: 1, buyer: 2, primaryRepairer: 3, backupRepairer: 4 };
-export const testAccount = (i: number) => privateKeyToAccount(keccak256(toHex(`gadgetpass-local-test-wallet-${i}`)));
 
 export const chainDef = (c: ReadyConfig) => ({
   id: c.chainId,
@@ -28,18 +24,6 @@ let pub: PublicClient | null = null;
 export function publicClient(): PublicClient {
   if (!CONFIG.ready) throw new Error('No network is configured.');
   return (pub ??= createPublicClient({ chain: chainDef(CONFIG), transport: http(CONFIG.rpc) }) as PublicClient);
-}
-
-export function testWalletClient(index: number): WalletClient {
-  if (!CONFIG.ready || !CONFIG.isLocal) throw new Error('Test wallets only work on the local copy.');
-  return createWalletClient({ account: testAccount(index), chain: chainDef(CONFIG), transport: http(CONFIG.rpc) });
-}
-
-export function injectedWalletClient(account: Address): WalletClient {
-  if (!CONFIG.ready) throw new Error('No network is configured.');
-  const eth = (window as unknown as { ethereum?: { request: unknown } }).ethereum;
-  if (!eth) throw new Error('No browser wallet found.');
-  return createWalletClient({ account, chain: chainDef(CONFIG), transport: custom(eth as never) });
 }
 
 const c = () => {

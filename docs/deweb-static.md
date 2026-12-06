@@ -30,3 +30,10 @@ Inside the pass link, after `?t=` in the fragment: deflate-compressed, base64url
 | **Total** | **about 0.087** |
 
 The 0.08 is exact. The upload figure is an estimate: the gas per byte (220) was measured on an existing container, and the gas price moves. Each re-publish costs about 0.007 again. Deploying the GadgetPass contract to mainnet is separate (about 0.0001, assumed, not measured).
+
+## Wallets
+- Discovery is EIP-6963 in the browser, with no network request. The connect modal lists every wallet that announces itself (name and icon), and a lone legacy `window.ethereum` if nothing announces.
+- Wallets only exist under a real origin (§7.4), so connecting works under `tape://` or a Service Worker gateway, not in TapeKit's sandboxed preview.
+- Test wallets exist only in the local-fork build (`npm run build:local`, or `vite` in dev). The public/DeWEB build (`npm run build`) does not contain them: checked by searching the built files for the test-key text.
+- **WalletConnect: not added.** It needs a project ID from the Reown dashboard (an account to create, which needs your decision) and talks to a WalletConnect relay over a WebSocket on another host. TapeKit blocks off-chain fetch/XHR/script requests by default and allows only its node URLs (§7.5, §7.8); the spec notes a Service Worker cannot block WebSockets, so a relay connection might get through, but that is an off-chain dependency that also removes the "100% on-chain" badge, and I could not test any of it without a project ID and a published site. Not faked.
+- Phone deep links (MetaMask `link.metamask.io/dapp/...`, OKX `web3.okx.com/download?deeplink=...`) come from each wallet's own documentation. They are built and checked for shape, but not opened in a real wallet app.

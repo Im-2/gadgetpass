@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CHECKLISTS, CURRENCIES, GADGET_TYPES, STATE_LABEL, encodeTerms, depositUnits, type GadgetType, type ItemState, type Terms } from '../../terms/terms.ts';
-import { CONFIG } from '../../config.ts';
-import { PassState, createAndFund, shopSummary, testAccount, TEST_WALLET_INDEX, type ShopSummary } from '../../chain/client.ts';
+import { CONFIG, LOCAL_FORK } from '../../config.ts';
+import { PassState, createAndFund, shopSummary, type ShopSummary } from '../../chain/client.ts';
+import { friendlyError } from '../../wallet/errors.ts';
+import { NeedWallet } from '../NeedWallet.tsx';
 import { qrSvg } from '../../qr.ts';
 import { Pill, Reveal } from '../ui.tsx';
 import { Link } from '../router.tsx';
@@ -35,6 +37,7 @@ export function ShopHome() {
       <Reveal index={1}><h1 className="screen__title">Your passes</h1></Reveal>
       <Reveal index={2}><div><Pill href="#/shop/new">Register a gadget</Pill></div></Reveal>
       {err && <div className="notice" role="alert">Could not read from the network: {err}</div>}
+      {!wallet && <NeedWallet why="Your passes are found by your wallet. Connect it to see them." />}
       <Reveal index={3} className="panel">
         <h2 className="a-h">Your record</h2>
         <p className="muted">Plain counts, read from the permanent record. There is no score formula yet.</p>
@@ -78,12 +81,14 @@ const blank = (): Terms => ({
 const isAddr = (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a);
 
 export function ShopNew() {
-  const { wallet } = useWallet();
-  const local = CONFIG.ready && CONFIG.isLocal;
-  const [t, setT] = useState<Terms>(() => ({
-    ...blank(),
-    ...(local ? { primaryRepairer: testAccount(TEST_WALLET_INDEX.primaryRepairer).address, backupRepairer: testAccount(TEST_WALLET_INDEX.backupRepairer).address, primaryLabel: 'Test repairer 1 (mock)', backupLabel: 'Test repairer 2 (mock)' } : {}),
-  }));
+  const { wallet, chainOk } = useWallet();
+  const local = LOCAL_FORK;
+  const [t, setT] = useState<Terms>(blank);
+  // Local-fork build only: pre-fill the two repairers with test wallets (mock). The public build never loads this.
+  useEffect(() => {
+    if (!LOCAL_FORK) return;
+    void import('../../wallet/testWallet.ts').then((m) => setT((x) => (x.primaryRepairer ? x : { ...x, primaryRepairer: m.testAddress('repairer'), backupRepairer: m.testAddress('repairer2'), primaryLabel: 'Test repairer 1 (mock)', backupLabel: 'Test repairer 2 (mock)' })));
+  }, []);
   const [serial, setSerial] = useState('');
   const [fault, setFault] = useState('');
   const [step, setStep] = useState('');
@@ -94,8 +99,8 @@ export function ShopNew() {
   const last4 = serial.replace(/\s/g, '').slice(-4).toUpperCase();
 
   const full: Terms | null = useMemo(() => {
-    if (!CONFIG.ready || !wallet) return null;
-    return { ...t, serialLast4: last4, chainId: CONFIG.chainId, contract: CONFIG.contract, shopWallet: wallet.address, processor: CONFIG.processor, circuitId: CONFIG.circuitId };
+    if (!CONFIG.ready) return null;
+    return { ...t, serialLast4: last4, chainId: CONFIG.chainId, contract: CONFIG.contract, shopWallet: wallet?.address ?? '0x0000000000000000000000000000000000000000', processor: CONFIG.processor, circuitId: CONFIG.circuitId };
   }, [t, wallet?.address, last4]);
 
   const problems: string[] = [];
@@ -116,6 +121,7 @@ export function ShopNew() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!full || !wallet || problems.length) return;
+    if (!chainOk) return setErr('Your wallet is on a different network. Switch to X Layer first.');
     setErr('');
     try {
       const { passId, secret } = await createAndFund(wallet.client, full, serial, setStep);
@@ -124,7 +130,7 @@ export function ShopNew() {
       store.set(`gp.secret.${passId}`, secret);
       setDone({ id: passId, link, secret });
     } catch (x) {
-      setErr(((x as { shortMessage?: string }).shortMessage ?? (x as Error).message) || 'Something went wrong.');
+      setErr(friendlyError(x, 'send'));
     } finally { setStep(''); }
   };
 
@@ -196,8 +202,9 @@ export function ShopNew() {
           <div className="panel" aria-live="polite">
             {problems.length > 0 && <ul className="a-problems">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
             {err && <div className="notice" role="alert">{err}</div>}
-            {step ? <p>{step}…</p> : <div><Pill type="submit" disabled={problems.length > 0 || !wallet}>Create pass and set aside the deposit</Pill></div>}
-            <p className="muted">This uses {local ? 'a test wallet on the local copy (mock money, nothing real)' : 'your connected wallet'}. You will set aside {t.depositUsdc || '0'} USDC as the shop's deposit.</p>
+            {step ? <p>{step}…</p> : <div><Pill type="submit" disabled={problems.length > 0 || !wallet || !chainOk}>Create pass and set aside the deposit</Pill></div>}
+            {!wallet && <NeedWallet why="Creating a pass is signed from your wallet. You can fill in the form first." />}
+            <p className="muted">This uses {wallet?.kind === 'test' ? 'a test wallet on the local copy (mock money, nothing real)' : 'your connected wallet'}. You will set aside {t.depositUsdc || '0'} USDC as the shop's deposit.</p>
           </div>
         </form>
         <aside className="a-preview" aria-label="Preview of what the buyer sees">

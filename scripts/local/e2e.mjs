@@ -8,6 +8,7 @@ const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/
 const mk = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true }); const p = await c.newPage(); p.on('pageerror', (e) => { fails++; console.log('PAGEERROR', e.message); }); p.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()); }); return { c, p }; };
 const shot = (p, n, full = true) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: full });
 const settle = (p) => p.waitForTimeout(1200);
+const connectTest = async (p, who) => { await p.getByTestId('connect-button').first().click().catch(async () => { await p.getByTestId('connect-to-accept').click(); }); await p.getByTestId(`wallet-test-${who}`).click(); await p.waitForTimeout(600); };
 
 for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   const first = tag === 'desktop';
@@ -17,6 +18,7 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   await shot(s, `${tag}-01-shop-dashboard-empty-or-list`);
   await s.goto(BASE + '/app.html#/shop/new'); await settle(s);
   await shot(s, `${tag}-02-register-top`, false);
+  await connectTest(s, 'shop');
   await s.getByLabel('Brand', { exact: true }).fill('Acme');
   await s.getByLabel('Model', { exact: true }).fill('P1 Pro');
   await s.getByLabel('Storage').fill('256 GB');
@@ -53,7 +55,7 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   await shot(b, `${tag}-06-buyer-scan-page`);
   await b.locator('.pv__block', { has: b.getByRole('heading', { name: 'Warranty' }) }).screenshot({ path: `${OUT}/${tag}-wording-warranty-card.png` });
   await b.locator('.pv__block', { has: b.getByRole('heading', { name: 'Who checks a fault' }) }).screenshot({ path: `${OUT}/${tag}-wording-who-checks-a-fault.png` });
-  await b.getByTestId('use-test-buyer').click();
+  await b.getByTestId('connect-to-accept').click(); await b.screenshot({ path: `${OUT}/${tag}-wallet-modal.png` }); await b.getByTestId('wallet-test-buyer').click();
   await settle(b);
   await shot(b, `${tag}-07-buyer-connected`, false);
   const dl = b.waitForEvent('download', { timeout: 40000 }).catch(async (e) => { console.log('NO DOWNLOAD. page says:', (await b.locator('main').innerText()).slice(-700)); throw e; });

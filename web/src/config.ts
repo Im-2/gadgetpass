@@ -20,4 +20,7 @@ export const CONFIG = local
     }
   : ({ ready: false as const } as const);
 
+/** True only in the local-fork build (`vite --mode fork` / `npm run build:local`). The public and DeWEB builds are false, so test wallets are not in them. */
+export const LOCAL_FORK = import.meta.env.VITE_LOCAL_FORK === '1';
+
 export type ReadyConfig = Extract<typeof CONFIG, { ready: true }>;

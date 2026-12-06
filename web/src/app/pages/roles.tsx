@@ -5,6 +5,7 @@ import { Pill, Reveal } from '../ui.tsx';
 import { navigate } from '../router.tsx';
 import { STATE_TEXT, day } from '../passview.tsx';
 import { savedLink } from './shop.tsx';
+import { NeedWallet } from '../NeedWallet.tsx';
 import { useWallet } from '../wallet.tsx';
 
 function Mine({ as, eyebrow, title, empty, note, extra }: { as: 'owner' | 'repairer'; eyebrow: string; title: string; empty: string; note: string; extra?: ReactNode }) {
@@ -21,6 +22,7 @@ function Mine({ as, eyebrow, title, empty, note, extra }: { as: 'owner' | 'repai
       <Reveal index={0}><p className="screen__eyebrow">{eyebrow}</p></Reveal>
       <Reveal index={1}><h1 className="screen__title">{title}</h1></Reveal>
       {extra}
+      {!wallet && <NeedWallet why="Your passes are found by your wallet. Connect it to see them." />}
       <Reveal index={3} className="panel">
         {err && <div className="notice" role="alert">{err}</div>}
         {!list ? <p className="muted">{err ? '' : 'Loading…'}</p> : list.length === 0 ? <p className="muted">{empty}</p> : (
