@@ -4,6 +4,7 @@ import { createPublicClient, createWalletClient, custom, http, keccak256, toHex,
 import { privateKeyToAccount } from 'viem/accounts';
 import abiJson from './gadgetpass.abi.json';
 import { CONFIG, type ReadyConfig } from '../config.ts';
+import { appUrl } from '../links.ts';
 import { depositUnits, termsHash, type Terms, type GadgetType } from '../terms/terms.ts';
 import type { ChainPass, ChainReader } from '../pdf/agreement.ts';
 
@@ -88,7 +89,7 @@ export const chainReader = (): ChainReader => ({
     const b = await publicClient().getBlock({ blockNumber: r.blockNumber });
     return { passId: Number(BigInt(log.topics[1]!)), owner: getAddress('0x' + log.topics[2]!.slice(26)), timestamp: Number(b.timestamp) };
   },
-  verifyUrl: (id, fp) => `${location.origin}/verify?pass=${id}&fp=${fp}`,
+  verifyUrl: (id, fp) => appUrl(`/verify?pass=${id}&fp=${fp}`),
 });
 const ACCEPT_TOPIC = keccak256(toHex('PassAccepted(uint256,address)'));
 

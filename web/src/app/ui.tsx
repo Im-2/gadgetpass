@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const Arrow = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">
@@ -42,25 +42,39 @@ export function Reveal({ children, as: Tag = 'div', index = 0, className }: { ch
   );
 }
 
+const LINKS = [
+  { href: './#how-it-works', label: 'How it works', key: '' },
+  { href: './#faq', label: 'FAQ', key: '' },
+  { href: 'app.html#/shop', label: 'For shops', key: 'shop' },
+  { href: 'app.html#/verify', label: 'Verify', key: 'verify' },
+];
+
+/** The marketing header, used on /verify. Same links as the landing page, with a mobile menu. */
 export function Nav({ current }: { current?: 'verify' | 'shop' }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, []);
   return (
-    <header className="nav is-stuck">
+    <header className={`nav is-stuck${open ? ' is-open' : ''}`}>
       <div className="nav__glass" aria-hidden="true" />
       <div className="wrap nav__inner">
-        <a className="nav__brand" href="/" aria-label="GadgetPass, home">GadgetPass</a>
+        <a className="nav__brand" href="./" aria-label="GadgetPass, home">GadgetPass</a>
         <nav aria-label="Main" style={{ display: 'contents' }}>
           <ul className="nav__links">
-            <li><a href="/#how-it-works">How it works</a></li>
-            <li><a href="/#gadgets">Gadgets</a></li>
-            <li><a href="/#warranty">Warranty</a></li>
-            <li><a href="/app/shop" aria-current={current === 'shop' ? 'page' : undefined}>Shops</a></li>
-            <li><a href="/#faq">Support</a></li>
+            {LINKS.map((l) => <li key={l.label}><a href={l.href} aria-current={l.key && l.key === current ? 'page' : undefined}>{l.label}</a></li>)}
           </ul>
         </nav>
-        <a className="pill pill--small nav__action" href="/verify" aria-current={current === 'verify' ? 'page' : undefined}>
-          Verify
+        <a className="pill pill--small nav__action" href="app.html#/">
+          Open app
           <Arrow />
         </a>
+        <button className="nav__toggle" type="button" aria-expanded={open} aria-controls="nav-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}><span aria-hidden="true" /><span aria-hidden="true" /></button>
+      </div>
+      <div className="nav__menu" id="nav-menu">
+        <ul>{LINKS.map((l) => <li key={l.label}><a href={l.href} onClick={() => setOpen(false)}>{l.label}</a></li>)}</ul>
       </div>
     </header>
   );
@@ -71,14 +85,16 @@ export function Footer() {
     <footer className="footer">
       <div className="wrap footer__inner">
         <ul className="footer__links" aria-label="Footer">
-          <li><a href="/#problem">About</a></li>
-          <li><span className="soon" title="Coming soon">Docs</span></li>
-          <li><span className="soon" title="Coming soon">Contact</span></li>
+          <li><a href="./#problem">About</a></li>
+          <li><a href="app.html#/shop">For shops</a></li>
+          <li><a href="app.html#/verify">Verify</a></li>
         </ul>
         <div className="footer__mid">
           <p className="footer__note">GadgetPass is in development. It runs on a private test copy of the network only: nothing here is real money.</p>
         </div>
         <ul className="footer__links" aria-label="Legal">
+          <li><span className="soon" title="Coming soon">Docs</span></li>
+          <li><span className="soon" title="Coming soon">Contact</span></li>
           <li><span className="soon" title="Coming soon">Privacy</span></li>
           <li><span className="soon" title="Coming soon">Terms</span></li>
         </ul>

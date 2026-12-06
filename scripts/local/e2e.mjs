@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-const BASE = 'http://127.0.0.1:5173';
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const OUT = 'C:/Users/hp/GadgetPass/web/shots/app';
 const log = (ok, m) => console.log((ok ? 'PASS ' : 'FAIL ') + m);
 let fails = 0; const check = (ok, m) => { if (!ok) fails++; log(ok, m); };
@@ -13,9 +13,9 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   const first = tag === 'desktop';
   const shop = await mk(w, h);
   const s = shop.p;
-  await s.goto(BASE + '/app'); await s.waitForURL('**/app/shop'); await settle(s);
+  await s.goto(BASE + '/app.html#/shop'); await settle(s);
   await shot(s, `${tag}-01-shop-dashboard-empty-or-list`);
-  await s.goto(BASE + '/app/shop/new'); await settle(s);
+  await s.goto(BASE + '/app.html#/shop/new'); await settle(s);
   await shot(s, `${tag}-02-register-top`, false);
   await s.getByLabel('Brand', { exact: true }).fill('Acme');
   await s.getByLabel('Model', { exact: true }).fill('P1 Pro');
@@ -40,9 +40,9 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   check(true, `${tag}: pass created, QR page shown`);
   await shot(s, `${tag}-04-pass-created-qr`);
   const link = await s.getByTestId('open-pass').getAttribute('href');
-  const id = Number(link.match(/\/p\/(\d+)/)[1]);
+  const id = Number(link.match(/#\/p\/(\d+)/)[1]);
   console.log('link length', link.length, 'pass', id);
-  await s.goto(BASE + '/app/shop'); await settle(s);
+  await s.goto(BASE + '/app.html#/shop'); await settle(s);
   await s.getByText(`Pass ${id}`).first().waitFor();
   await shot(s, `${tag}-05-shop-dashboard`);
 
@@ -65,7 +65,7 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
 
   // verify page: genuine
   const v = await mk(w, h); const vp = v.p;
-  await vp.goto(BASE + '/verify'); await settle(vp);
+  await vp.goto(BASE + '/app.html#/verify'); await settle(vp);
   await shot(vp, `${tag}-09-verify-empty`);
   await vp.getByTestId('agreement-file').setInputFiles(pdfPath);
   await vp.getByTestId('verdict').waitFor({ timeout: 30000 });
@@ -83,7 +83,8 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   await settle(vp); await shot(vp, `${tag}-11-verify-tampered`);
   // fingerprint check by number
   await vp.getByLabel('Pass number').fill(String(id));
-  const fp = await vp.evaluate(async (id) => (await import('/src/chain/client.ts')).readPass(id).then((p) => p.conditionHash), id);
+  const T = await import('file:///C:/Users/hp/GadgetPass/web/src/terms/terms.ts');
+  const fp = T.termsHash(await T.decodeTerms(link.split('?t=')[1]));
   await vp.getByLabel(/Fingerprint/).fill(fp);
   await vp.getByRole('button', { name: 'Check' }).click();
   await vp.getByTestId('fp-result').waitFor();
@@ -95,13 +96,13 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
 
   // tampered link (second pass is not needed: change the terms in the link of the accepted pass)
   const bad = await mk(w, h); const bp = bad.p;
-  const mangled = link.replace(/#t=(.)/, (m, c) => '#t=' + (c === 'A' ? 'B' : 'A'));
+  const mangled = link.replace(/\?t=(.)/, (m, c) => '?t=' + (c === 'A' ? 'B' : 'A'));
   await bp.goto(mangled); await settle(bp);
   const txt = await bp.locator('main').innerText();
   check(/damaged|do not match|missing/i.test(txt), `${tag}: mangled link shows a warning`);
   await shot(bp, `${tag}-12-tampered-link`, false);
   // link without terms
-  await bp.goto(BASE + '/p/' + id); await settle(bp);
+  await bp.goto(BASE + '/app.html#/p/' + id); await settle(bp);
   check(/full terms are missing/i.test(await bp.locator('main').innerText()), `${tag}: link without terms shows a warning`);
   for (const x of [shop, buyer, v, bad]) await x.c.close();
   if (!first) break;

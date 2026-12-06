@@ -7,6 +7,7 @@ import { Verify } from './pages/verify.tsx';
 import { ShopHome, ShopNew, ShopPass } from './pages/shop.tsx';
 import { BuyerHome, RepairerHome } from './pages/roles.tsx';
 import { PublicPass } from './pages/pass.tsx';
+import { RoleChoice } from './pages/start.tsx';
 import { AppHeader, PublicHeader } from './shell.tsx';
 import { WalletProvider, useWallet } from './wallet.tsx';
 import { navigate, usePath } from './router.tsx';
@@ -19,19 +20,23 @@ function Redirect({ to }: { to: string }) {
 }
 
 function AppRoutes({ path }: { path: string }) {
-  const { role, setRole } = useWallet();
-  const home = { shop: '/app/shop', buyer: '/app/buyer', repairer: '/app/repairer' }[role];
-  const onRole = (r: typeof role) => { setRole(r); navigate({ shop: '/app/shop', buyer: '/app/buyer', repairer: '/app/repairer' }[r]); };
+  const { role, setRole, hasChosenRole } = useWallet();
+  // Opening a role's page picks that role, and the app remembers it.
+  const routeRole = path.startsWith('/shop') ? 'shop' : path === '/buyer' ? 'buyer' : path === '/repairer' ? 'repairer' : null;
+  useEffect(() => { if (routeRole && (routeRole !== role || !hasChosenRole)) setRole(routeRole); }, [routeRole, role, hasChosenRole, setRole]);
+  const home = { shop: '/shop', buyer: '/buyer', repairer: '/repairer' }[role];
+  const onRole = (r: typeof role) => { setRole(r); navigate({ shop: '/shop', buyer: '/buyer', repairer: '/repairer' }[r]); };
   let page;
-  const m = path.match(/^\/app\/shop\/pass\/(\d+)$/);
-  if (path === '/app') page = <Redirect to={home} />;
-  else if (path === '/app/shop') page = <ShopHome />;
-  else if (path === '/app/shop/new') page = <ShopNew />;
+  const m = path.match(/^\/shop\/pass\/(\d+)$/);
+  if (path === '/' && !hasChosenRole) return (<><PublicHeader /><main id="main" tabIndex={-1}><RoleChoice onPick={onRole} /></main></>);
+  if (path === '/') page = <Redirect to={home} />;
+  else if (path === '/shop') page = <ShopHome />;
+  else if (path === '/shop/new') page = <ShopNew />;
   else if (m) page = <ShopPass id={Number(m[1])} />;
-  else if (path === '/app/buyer') page = <BuyerHome />;
-  else if (path === '/app/repairer') page = <RepairerHome />;
+  else if (path === '/buyer') page = <BuyerHome />;
+  else if (path === '/repairer') page = <RepairerHome />;
   else page = <div className="wrap screen"><div className="notice">That page does not exist.</div></div>;
-  return (<><AppHeader path={path} onRole={onRole} /><main id="main">{page}</main></>);
+  return (<><AppHeader path={path} onRole={onRole} /><main id="main" tabIndex={-1}>{page}</main></>);
 }
 
 function Root() {
@@ -39,13 +44,12 @@ function Root() {
   useEffect(() => {
     document.title = path.startsWith('/p/') ? 'Pass · GadgetPass' : path === '/verify' ? 'Verify a gadget · GadgetPass' : 'App · GadgetPass';
   }, [path]);
-  if (path === '/shop') return <Redirect to="/app/shop" />;
   const pm = path.match(/^\/p\/(\d+)$/);
   return (
     <WalletProvider>
-      <a className="skip" href="#main">Skip to content</a>
-      {pm ? (<><PublicHeader /><main id="main"><PublicPass key={pm[1]} id={Number(pm[1])} /></main></>)
-        : path === '/verify' ? (<><Nav current="verify" /><main id="main"><Verify /></main></>)
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
+      {pm ? (<><PublicHeader /><main id="main" tabIndex={-1}><PublicPass key={pm[1]} id={Number(pm[1])} /></main></>)
+        : path === '/verify' ? (<><Nav current="verify" /><main id="main" tabIndex={-1}><Verify /></main></>)
         : <AppRoutes path={path} />}
       <Footer />
     </WalletProvider>

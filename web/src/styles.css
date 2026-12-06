@@ -1118,3 +1118,33 @@ a {
     transition: none !important;
   }
 }
+
+/* ------------------------------------------------------- nav: menu button and mobile menu */
+.nav__toggle { display: none; }
+.nav__menu { display: none; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero__more { display: inline-block; margin-top: 16px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.hero__more:hover { color: var(--ink); }
+.nav__links a[aria-current="page"] { font-weight: 600; }
+@media (max-width: 719px) {
+  html.js .nav__inner { grid-template-columns: 1fr auto auto; grid-template-areas: "brand action toggle"; column-gap: 10px; }
+  html.js .nav__links { display: none; }
+  html.js .nav__toggle {
+    grid-area: toggle; display: inline-grid; align-content: center; justify-items: center; gap: 5px;
+    width: 40px; height: 40px; border: 0; border-radius: var(--pill); background: var(--card); cursor: pointer; padding: 0;
+  }
+  .nav__toggle span { display: block; width: 16px; height: 1.5px; background: var(--ink); transition: transform var(--dur-fast) var(--ease); }
+  .nav.is-open .nav__toggle span:first-child { transform: translateY(3.25px) rotate(45deg); }
+  .nav.is-open .nav__toggle span:last-child { transform: translateY(-3.25px) rotate(-45deg); }
+  html.js .nav__menu {
+    display: block; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg); border-bottom: 1px solid var(--line);
+    opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), visibility 0s linear var(--dur-fast);
+  }
+  html.js .nav.is-open .nav__menu { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .nav.is-open .nav__glass { opacity: 1; }
+  .nav__menu ul { list-style: none; margin: 0; padding: 8px var(--pad) 18px; display: grid; }
+  .nav__menu a { display: block; padding: 14px 0; font-size: 15px; border-top: 1px solid var(--line); }
+  .nav__menu li:first-child a { border-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .nav__menu, .nav__toggle span { transition: none; } }
+.hero__actions .pill { margin: 0; }

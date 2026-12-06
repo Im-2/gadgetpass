@@ -5,6 +5,9 @@ import { CONFIG } from '../../config.ts';
 import { PassState, acceptPass, findAcceptance, readPass, type PassView } from '../../chain/client.ts';
 import type { AgreementData } from '../../pdf/agreement.ts';
 import { Pill, Reveal } from '../ui.tsx';
+import { parseHash } from '../router.tsx';
+import { appUrl } from '../../links.ts';
+import { store } from '../store.ts';
 import { PassSheet, dayTime } from '../passview.tsx';
 import { connectBrowserWallet, short, testWallet, type Wallet } from '../wallet.tsx';
 
@@ -29,7 +32,7 @@ export function PublicPass({ id }: { id: number }) {
     try {
       const chain = await readPass(id);
       if (chain.state === PassState.None) return setLoad({ s: 'error', msg: `Pass ${id} does not exist on this network.` });
-      const frag = new URLSearchParams(location.hash.slice(1)).get('t');
+      const frag = parseHash().query.get('t');
       let terms: Terms | null = null; let termsError: string | null = null;
       if (!frag) termsError = 'This link does not carry the full terms.';
       else { try { terms = await decodeTerms(frag); } catch (e) { termsError = e instanceof BadTerms ? e.message : 'The terms could not be read.'; } }
@@ -45,7 +48,7 @@ export function PublicPass({ id }: { id: number }) {
   const buildData = (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>): AgreementData => ({
     passId: id, terms: l.terms!, fingerprint: l.chain.conditionHash, chainId: CONFIG.ready ? CONFIG.chainId : 0, contract: CONFIG.ready ? CONFIG.contract : '', processor: l.chain.processor, circuitId: l.chain.circuitId,
     shop: l.chain.shop, buyer: a.owner, startedAt: l.chain.startedAt, coverageEnd: l.chain.coverageEnd, agreedAt: a.timestamp, txHash: a.tx,
-    verifyUrl: `${location.origin}/verify?pass=${id}&fp=${l.chain.conditionHash}`,
+    verifyUrl: appUrl(`/verify?pass=${id}&fp=${l.chain.conditionHash}`),
   });
 
   const download = async (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>) => {
@@ -68,7 +71,7 @@ export function PublicPass({ id }: { id: number }) {
       if (!a) throw new Error('The acceptance was sent but could not be read back.');
       const fresh = await readPass(id);
       const link = location.href;
-      const m = JSON.parse(localStorage.getItem('gp.links') || '{}'); m[id] = link; localStorage.setItem('gp.links', JSON.stringify(m));
+      const m = JSON.parse(store.get('gp.links') || '{}'); m[id] = link; store.set('gp.links', JSON.stringify(m));
       setAccepted(a); setJustAccepted(true);
       const next = { ...l, chain: fresh };
       setLoad(next);
@@ -105,7 +108,7 @@ export function PublicPass({ id }: { id: number }) {
             <p className="muted">Acceptance record <code>{short(accepted.tx)}</code></p>
             <div className="a-actions">
               {l.terms && l.consistent && <button className="pill" type="button" disabled={pdfBusy} onClick={() => download(l, accepted)}>{pdfBusy ? 'Preparing…' : 'Download the agreement (PDF)'}</button>}
-              <a className="pill" href={`/verify?pass=${id}&fp=${l.chain.conditionHash}`}>Check this agreement</a>
+              <a className="pill" href={`#/verify?pass=${id}&fp=${l.chain.conditionHash}`}>Check this agreement</a>
             </div>
           </>
         ) : (

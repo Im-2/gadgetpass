@@ -3,13 +3,14 @@ import { CONFIG } from '../../config.ts';
 import { PassState, chainReader, readPass, type PassView } from '../../chain/client.ts';
 import { verifyAgreement, type Verdict } from '../../pdf/agreement.ts';
 import { Pill, Reveal } from '../ui.tsx';
+import { parseHash } from '../router.tsx';
 import { STATE_TEXT, day } from '../passview.tsx';
 import { short } from '../wallet.tsx';
 
 type Fp = { ok: boolean; text: string };
 
 export function Verify() {
-  const q = new URLSearchParams(location.search);
+  const q = parseHash().query;
   const [num, setNum] = useState(q.get('pass') ?? '');
   const [fp, setFp] = useState(q.get('fp') ?? '');
   const [fpResult, setFpResult] = useState<Fp | null>(null);

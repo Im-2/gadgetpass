@@ -93,3 +93,13 @@ legend.a-h { padding: 0; margin-bottom: 4px; }
   .appbar, .footer, .skip, .a-actions, .screen__lead, .screen__title, .screen__eyebrow, .a-split { display: none !important; }
   .printable { background: #fff !important; }
 }
+
+.soon { opacity: 0.6; }
+.soon::after { content: " \00b7 soon"; font-size: 0.85em; }
+.start { display: grid; gap: 14px; }
+@media (min-width: 800px) { .start { grid-template-columns: repeat(3, 1fr); } }
+.start__card { background: var(--card-light); border-radius: var(--radius); padding: 24px; display: grid; gap: 12px; align-content: start; }
+.start__card h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+.start__card p { margin: 0; color: var(--muted); }
+.appbar--min .appbar__inner { justify-content: space-between; }
+.appbar--min .appbar__out { margin-left: 0; font-size: 13px; color: var(--muted); }

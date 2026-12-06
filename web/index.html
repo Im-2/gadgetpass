@@ -23,20 +23,28 @@
     <header class="nav">
       <div class="nav__glass" aria-hidden="true"></div>
       <div class="wrap nav__inner">
-        <a class="nav__brand" href="/" aria-label="GadgetPass, home">GadgetPass</a>
+        <a class="nav__brand" href="./" aria-label="GadgetPass, home">GadgetPass</a>
         <nav aria-label="Main" style="display: contents">
           <ul class="nav__links">
             <li><a href="#how-it-works">How it works</a></li>
-            <li><a href="#gadgets">Gadgets</a></li>
-            <li><a href="#warranty">Warranty</a></li>
-            <li><a href="#shops">Shops</a></li>
-            <li><a href="#faq">Support</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="app.html#/shop">For shops</a></li>
+            <li><a href="app.html#/verify">Verify</a></li>
           </ul>
         </nav>
-        <a class="pill pill--small nav__action" href="/verify">
-          Verify
+        <a class="pill pill--small nav__action" href="app.html#/">
+          Open app
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </a>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu"><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
+      </div>
+      <div class="nav__menu" id="nav-menu">
+        <ul>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="app.html#/shop">For shops</a></li>
+          <li><a href="app.html#/verify">Verify</a></li>
+        </ul>
       </div>
       <div class="nav__rule" aria-hidden="true"></div>
     </header>
@@ -51,10 +59,12 @@
               <span class="soft" data-reveal="up" style="--i: 2">Warranty the seller</span>
               <span class="soft" data-reveal="up" style="--i: 3">can't rewrite.</span>
             </h1>
-            <a class="pill" href="#how-it-works" data-reveal="up" style="--i: 4">
-              See how it works
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </a>
+            <div class="hero__actions" data-reveal="up" style="--i: 4">
+              <a class="pill" href="app.html#/shop">I'm a shop <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+              <a class="pill" href="app.html#/buyer">I bought a gadget <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+              <a class="pill" href="app.html#/verify">Check a pass <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
+            </div>
+            <a class="hero__more" href="#how-it-works" data-reveal="up" style="--i: 5">See how it works</a>
           </div>
           <figure class="hero__photo" data-reveal="right" style="--i: 5">
             <span class="hero__parallax">
@@ -293,7 +303,7 @@
             <h2 class="banner__title" id="banner-title">Proof that stays with the gadget.</h2>
             <p class="banner__line">Scan, read, and know what you're buying.</p>
           </div>
-          <a class="pill" href="/verify">
+          <a class="pill" href="app.html#/verify">
             Verify a gadget
             <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </a>
@@ -305,8 +315,8 @@
       <div class="wrap footer__inner">
         <ul class="footer__links" aria-label="Footer">
           <li><a href="#problem">About</a></li>
-          <li><span class="soon" title="Coming soon">Docs</span></li>
-          <li><span class="soon" title="Coming soon">Contact</span></li>
+          <li><a href="app.html#/shop">For shops</a></li>
+          <li><a href="app.html#/verify">Verify</a></li>
         </ul>
         <div class="footer__mid">
           <ul class="social" aria-label="Social accounts (placeholders)">
@@ -317,6 +327,8 @@
           <p class="footer__note">Social links are placeholders. GadgetPass is in development and nothing on this page is live yet.</p>
         </div>
         <ul class="footer__links" aria-label="Legal">
+          <li><span class="soon" title="Coming soon">Docs</span></li>
+          <li><span class="soon" title="Coming soon">Contact</span></li>
           <li><span class="soon" title="Coming soon">Privacy</span></li>
           <li><span class="soon" title="Coming soon">Terms</span></li>
         </ul>

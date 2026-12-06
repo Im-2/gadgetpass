@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Address, WalletClient } from 'viem';
 import { CONFIG } from '../config.ts';
+import { store } from './store.ts';
 import { injectedWalletClient, testAccount, testWalletClient, TEST_WALLET_INDEX, type Role } from '../chain/client.ts';
 
 export interface Wallet { kind: 'test' | 'browser'; address: Address; client: WalletClient }
@@ -26,25 +27,26 @@ export function testWallet(key: keyof typeof TEST_WALLET_INDEX): Wallet {
   return { kind: 'test', address: testAccount(i).address, client: testWalletClient(i) };
 }
 
-interface Ctx { role: Role; setRole(r: Role): void; wallet: Wallet | null; useBrowserWallet(): Promise<void>; useTestWallet(): void; error: string | null }
+interface Ctx { hasChosenRole: boolean; role: Role; setRole(r: Role): void; wallet: Wallet | null; useBrowserWallet(): Promise<void>; useTestWallet(): void; error: string | null }
 const WalletCtx = createContext<Ctx | null>(null);
 export const useWallet = () => useContext(WalletCtx)!;
 
 const roleKey: Record<Role, keyof typeof TEST_WALLET_INDEX> = { shop: 'shop', buyer: 'buyer', repairer: 'primaryRepairer' };
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [role, setRoleState] = useState<Role>(() => (localStorage.getItem('gp.role') as Role) || 'shop');
+  const [chosen, setChosen] = useState<Role | null>(() => (store.get('gp.role') as Role | null) || null);
+  const role: Role = chosen ?? 'shop';
   const [browser, setBrowser] = useState<Wallet | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canTest = CONFIG.ready && CONFIG.isLocal;
-  const setRole = useCallback((r: Role) => { localStorage.setItem('gp.role', r); setRoleState(r); }, []);
+  const setRole = useCallback((r: Role) => { store.set('gp.role', r); setChosen(r); }, []);
   const wallet = useMemo<Wallet | null>(() => browser ?? (canTest ? testWallet(roleKey[role]) : null), [browser, canTest, role]);
   useEffect(() => {
     const eth = (window as unknown as { ethereum?: { on?(e: string, f: () => void): void } }).ethereum;
     eth?.on?.('accountsChanged', () => setBrowser(null));
   }, []);
   const value: Ctx = {
-    role, setRole, wallet, error,
+    hasChosenRole: chosen !== null, role, setRole, wallet, error,
     useBrowserWallet: async () => { try { setError(null); setBrowser(await connectBrowserWallet()); } catch (e) { setError((e as Error).message); } },
     useTestWallet: () => { setBrowser(null); setError(null); },
   };

@@ -5,6 +5,8 @@ import { PassState, createAndFund, shopSummary, testAccount, TEST_WALLET_INDEX, 
 import { qrSvg } from '../../qr.ts';
 import { Pill, Reveal } from '../ui.tsx';
 import { Link } from '../router.tsx';
+import { appUrl } from '../../links.ts';
+import { store } from '../store.ts';
 import { PassSheet, STATE_TEXT, day } from '../passview.tsx';
 import { useWallet } from '../wallet.tsx';
 
@@ -13,9 +15,9 @@ const sha256b64u = async (f: File) => {
   return btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-export const passLink = (id: number, encoded: string) => `${location.origin}/p/${id}#t=${encoded}`;
-export const saveLink = (id: number, link: string) => { const m = JSON.parse(localStorage.getItem('gp.links') || '{}'); m[id] = link; localStorage.setItem('gp.links', JSON.stringify(m)); };
-export const savedLink = (id: number): string | undefined => JSON.parse(localStorage.getItem('gp.links') || '{}')[id];
+export const passLink = (id: number, encoded: string) => appUrl(`/p/${id}?t=${encoded}`);
+export const saveLink = (id: number, link: string) => { const m = JSON.parse(store.get('gp.links') || '{}'); m[id] = link; store.set('gp.links', JSON.stringify(m)); };
+export const savedLink = (id: number): string | undefined => JSON.parse(store.get('gp.links') || '{}')[id];
 
 export function ShopHome() {
   const { wallet } = useWallet();
@@ -31,7 +33,7 @@ export function ShopHome() {
     <div className="wrap screen">
       <Reveal index={0}><p className="screen__eyebrow">Shop</p></Reveal>
       <Reveal index={1}><h1 className="screen__title">Your passes</h1></Reveal>
-      <Reveal index={2}><div><Pill href="/app/shop/new">Register a gadget</Pill></div></Reveal>
+      <Reveal index={2}><div><Pill href="#/shop/new">Register a gadget</Pill></div></Reveal>
       {err && <div className="notice" role="alert">Could not read from the network: {err}</div>}
       <Reveal index={3} className="panel">
         <h2 className="a-h">Your record</h2>
@@ -56,7 +58,7 @@ export function ShopHome() {
           <ul className="a-list">
             {s.passes.map((p) => (
               <li key={p.id}>
-                <Link to={`/app/shop/pass/${p.id}`}><b>Pass {p.id}</b></Link>
+                <Link to={`/shop/pass/${p.id}`}><b>Pass {p.id}</b></Link>
                 <span>{STATE_TEXT[p.state]}</span>
                 <span className="muted">{p.startedAt ? `warranty until ${day(p.coverageEnd - 1)}` : 'not accepted yet'}</span>
               </li>
@@ -119,7 +121,7 @@ export function ShopNew() {
       const { passId, secret } = await createAndFund(wallet.client, full, serial, setStep);
       const link = passLink(passId, await encodeTerms(full));
       saveLink(passId, link);
-      localStorage.setItem(`gp.secret.${passId}`, secret);
+      store.set(`gp.secret.${passId}`, secret);
       setDone({ id: passId, link, secret });
     } catch (x) {
       setErr(((x as { shortMessage?: string }).shortMessage ?? (x as Error).message) || 'Something went wrong.');
@@ -218,14 +220,14 @@ function PassCreated({ id, link, terms }: { id: number; link: string; terms: Ter
       <Reveal index={3} className="panel printable">
         <div className="a-qr" dangerouslySetInnerHTML={{ __html: q.svg }} />
         <p className="muted">{terms.brand} {terms.model} · Pass {id}</p>
-        <p className="a-link" data-testid="pass-link">{link.split('#')[0]}<span className="muted">#t=… (the terms travel inside the link)</span></p>
+        <p className="a-link" data-testid="pass-link">{link.split('#')[0]}<span className="muted">?t=… (the terms travel inside the link)</span></p>
         <div className="a-actions">
           <button className="pill" type="button" onClick={() => window.print()}>Print this page</button>
           <button className="pill" type="button" onClick={async () => { await navigator.clipboard?.writeText(link); setCopied(true); }}>{copied ? 'Copied' : 'Copy link'}</button>
           <a className="pill" href={link} data-testid="open-pass">Open the buyer page</a>
         </div>
       </Reveal>
-      <Reveal index={4}><div><Link className="pill pill--small" to="/app/shop">Back to your passes</Link></div></Reveal>
+      <Reveal index={4}><div><Link className="pill pill--small" to="/shop">Back to your passes</Link></div></Reveal>
     </div>
   );
 }
@@ -244,7 +246,7 @@ export function ShopPass({ id }: { id: number }) {
           <div className="a-actions"><button className="pill" type="button" onClick={() => window.print()}>Print this page</button><a className="pill" href={link}>Open the buyer page</a></div>
         </Reveal>
       ) : <div className="notice">The link for this pass is not saved in this browser. It was made on another browser or has been cleared. The pass itself is recorded permanently, but the terms live in the link, so keep a copy of each link.</div>}
-      <div><Link className="pill pill--small" to="/app/shop">Back to your passes</Link></div>
+      <div><Link className="pill pill--small" to="/shop">Back to your passes</Link></div>
     </div>
   );
 }

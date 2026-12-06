@@ -1,21 +1,13 @@
-import { defineConfig, type Connect, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
-/** Serve the app screens (/verify, /shop, /app, /p/<number>) from app.html, the same rewrite vercel.json does in production. */
-const isAppRoute = (path: string) => path === '/verify' || path === '/shop' || path === '/app' || path.startsWith('/app/') || path.startsWith('/p/');
-const rewrite: Connect.NextHandleFunction = (req, _res, next) => {
-  if (isAppRoute((req.url ?? '').split('?')[0]!)) req.url = '/app.html';
-  next();
-};
-const appRoutes = (): Plugin => ({
-  name: 'gadgetpass-app-routes',
-  configureServer(server) { server.middlewares.use(rewrite); },
-  configurePreviewServer(server) { server.middlewares.use(rewrite); },
-});
-
+// A fully static site: two real files (index.html, app.html) and assets. No server routes or rewrites.
+// App pages use hash routes (app.html#/shop). `base: './'` keeps every asset link relative, so the build works
+// from any host or folder (DeWEB, a gateway sub-domain, Vercel).
 export default defineConfig({
-  plugins: [react(), appRoutes()],
+  base: './',
+  plugins: [react()],
   server: { port: 5173, host: '127.0.0.1' },
   optimizeDeps: { include: ['jspdf', 'qrcode-generator', 'viem', 'viem/accounts'] },
   build: {
