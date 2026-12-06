@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GadgetPass</title>
+    <meta name="theme-color" content="#f8f8f8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      document.documentElement.classList.add('js');
+      setTimeout(function () {
+        if (!window.__motion) document.documentElement.classList.remove('js');
+      }, 3000);
+    </script>
+  </head>
+  <body class="app">
+    <div id="root"></div>
+    <noscript><p style="padding: 24px; font-family: sans-serif">The GadgetPass screens need JavaScript.</p></noscript>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

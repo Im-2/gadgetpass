@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GadgetPass: warranty for used gadgets, with terms you can check</title>
+    <meta name="description" content="A warranty for used phones, laptops and tablets. The terms are locked before the sale and the ruling on a claim is published." />
+    <meta name="theme-color" content="#f5f5f5" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/src/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Motion is switched on only when JS runs. If the script fails to start within 3 s the page falls back to fully visible. -->
+    <script>
+      document.documentElement.classList.add('js');
+      setTimeout(function () {
+        if (!window.__motion) document.documentElement.classList.remove('js');
+      }, 3000);
+    </script>
+    <script type="module" src="/src/landing.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="nav__glass" aria-hidden="true"></div>
+      <div class="wrap nav__inner">
+        <a class="nav__brand" href="/" aria-label="GadgetPass, home">GadgetPass</a>
+        <nav aria-label="Main" style="display: contents">
+          <ul class="nav__links">
+            <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="#gadgets">Gadgets</a></li>
+            <li><a href="#warranty">Warranty</a></li>
+            <li><a href="#shops">Shops</a></li>
+            <li><a href="#faq">Support</a></li>
+          </ul>
+        </nav>
+        <a class="pill pill--small nav__action" href="/verify">
+          Verify
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </a>
+      </div>
+      <div class="nav__rule" aria-hidden="true"></div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero__inner" data-group data-on-load>
+          <div class="hero__copy">
+            <h1 class="hero__title" id="hero-title">
+              <span data-reveal="up" style="--i: 0">Bought used.</span>
+              <span data-reveal="up" style="--i: 1">Backed for real.</span>
+              <span class="soft" data-reveal="up" style="--i: 2">Warranty the seller</span>
+              <span class="soft" data-reveal="up" style="--i: 3">can't rewrite.</span>
+            </h1>
+            <a class="pill" href="#how-it-works" data-reveal="up" style="--i: 4">
+              See how it works
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </a>
+          </div>
+          <figure class="hero__photo" data-reveal="right" style="--i: 5">
+            <span class="hero__parallax">
+              <img
+                src="/src/assets/img/hero-1260.webp"
+                srcset="/src/assets/img/hero-760.webp 760w, /src/assets/img/hero-1260.webp 1260w"
+                sizes="(min-width: 900px) 55vw, 100vw"
+                width="1260"
+                height="680"
+                fetchpriority="high"
+                alt="A foldable phone held open in both hands, showing its home screen."
+              />
+            </span>
+          </figure>
+        </div>
+      </section>
+
+
+      <section class="section" id="problem" aria-labelledby="problem-title">
+        <div class="wrap">
+          <h2 class="display" id="problem-title" data-group>
+            <span data-reveal="up" style="--i: 0">A warranty is only a promise</span>
+            <span class="soft" data-reveal="up" style="--i: 1">until you need it.</span>
+          </h2>
+          <ul class="tcards" data-group>
+            <li class="tcard" data-reveal="up" style="--i: 0"><h3>The shop holds the record.</h3><p>The terms, the condition and the sale details sit in the seller's system. You hold a receipt.</p></li>
+            <li class="tcard" data-reveal="up" style="--i: 1"><h3>Faults become arguments.</h3><p>Not covered. You broke it. We never sold you this. Nobody outside the shop can check.</p></li>
+            <li class="tcard" data-reveal="up" style="--i: 2"><h3>Resale erases the story.</h3><p>Sell a gadget on and its history, and what's left of the warranty, is gone.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <section class="rows" id="rows" aria-label="What a pass gives you">
+          <article class="row" id="terms" data-group>
+            <div class="row__media row__media--dark card" data-reveal="left" style="--i: 0">
+              <img
+                src="/src/assets/img/phone.webp"
+                srcset="/src/assets/img/phone-sm.webp 360w, /src/assets/img/phone.webp 653w"
+                sizes="(min-width: 720px) 30vw, 70vw"
+                width="653"
+                height="914"
+                loading="lazy" decoding="async"
+                style="object-fit: contain"
+                alt="A phone seen from the back and from the front, in a dark titanium finish."
+              />
+            </div>
+            <div class="row__text">
+              <span class="row__num" data-reveal="up" style="--i: 1">01</span>
+              <h2 class="row__title" data-reveal="up" style="--i: 2">Terms locked before the sale.</h2>
+              <p class="row__body" data-reveal="up" style="--i: 3">The shop sets the warranty, records the condition and puts down a deposit. Nothing changes after you accept.</p>
+            </div>
+          </article>
+
+          <article class="row row--flip" id="warranty" data-group>
+            <div class="row__media card" data-reveal="right" style="--i: 0">
+              <img
+                src="/src/assets/img/laptop-wide.webp"
+                srcset="/src/assets/img/laptop-wide-sm.webp 560w, /src/assets/img/laptop-wide.webp 980w"
+                sizes="(min-width: 720px) 55vw, 100vw"
+                width="980"
+                height="637"
+                loading="lazy" decoding="async"
+                alt="Two laptops side by side, one open and showing a colourful screen, one closed, seen from the side."
+              />
+            </div>
+            <div class="row__text">
+              <span class="row__num" data-reveal="up" style="--i: 1">02</span>
+              <h2 class="row__title" data-reveal="up" style="--i: 2">A ruling anyone can check.</h2>
+              <p class="row__body" data-reveal="up" style="--i: 3">When something fails, a published rule says Covered or Not covered, and why.</p>
+            </div>
+          </article>
+
+          <article class="row row--third" data-group>
+            <div class="row__media row__media--contain card" data-reveal="left" style="--i: 0">
+              <img
+                src="/src/assets/img/tablet.webp"
+                sizes="(min-width: 720px) 50vw, 100vw"
+                width="554"
+                height="554"
+                loading="lazy" decoding="async"
+                alt="A tablet showing a purple and pink screen, with its grey back panel behind it."
+              />
+            </div>
+            <div class="row__text">
+              <span class="row__num" data-reveal="up" style="--i: 1">03</span>
+              <h2 class="row__title" data-reveal="up" style="--i: 2">History that moves with the gadget.</h2>
+              <p class="row__body" data-reveal="up" style="--i: 3">Resell it and the warranty, history and claim rights go to the next owner.</p>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <section class="section" id="how-it-works" aria-labelledby="how-title">
+        <div class="wrap">
+          <h2 class="h2" id="how-title" data-reveal="up">How it works</h2>
+          <ol class="steps" data-group>
+            <li class="step" data-reveal="up" style="--i: 0">
+              <svg class="step__icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="5" width="18" height="23" rx="3" /><path d="M12 5.5h8v3.5h-8zM12 15h8M12 20h5" /></svg>
+              <span class="step__num">01</span>
+              <h3>Register</h3>
+              <p>The shop picks the gadget type, records its condition and locks the warranty terms.</p>
+            </li>
+            <li class="step" data-reveal="up" style="--i: 1">
+              <svg class="step__icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h8v8H5zM19 5h8v8h-8zM5 19h8v8H5z" /><path d="M19 19h3v3M27 19v0M19 27h8v-3M25 23v0" /></svg>
+              <span class="step__num">02</span>
+              <h3>Accept</h3>
+              <p>The buyer scans a QR code, reads the terms in plain words and accepts. The shop's deposit goes in.</p>
+            </li>
+            <li class="step" data-reveal="up" style="--i: 2">
+              <svg class="step__icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M21.5 5.5a6 6 0 0 0-5.6 8.2L5.8 23.8a2.3 2.3 0 0 0 3.2 3.2l10.1-10.1a6 6 0 0 0 8.2-5.6l-3.6 3.6-3.2-.6-.6-3.2z" /></svg>
+              <span class="step__num">03</span>
+              <h3>Claim</h3>
+              <p>If something fails, the buyer files a claim and a named repairer submits a finding.</p>
+            </li>
+            <li class="step" data-reveal="up" style="--i: 3">
+              <svg class="step__icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 6 8v7c0 6.2 4.1 10.6 10 13 5.9-2.4 10-6.8 10-13V8z" /><path d="m11.5 16 3.5 3.5 6-6.5" /></svg>
+              <span class="step__num">04</span>
+              <h3>Ruling</h3>
+              <p>A published rule answers Covered or Not covered, and why. If it's covered and the shop doesn't fix it in time, the deposit pays the owner.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="shops" aria-labelledby="who-title">
+        <div class="wrap">
+          <h2 class="h2" id="who-title" data-reveal="up">For buyers and for shops</h2>
+          <div class="who" data-group>
+            <article class="who__card" data-reveal="left" style="--i: 0">
+              <h3>Buyers</h3>
+              <ul>
+                <li>See the terms and condition before paying.</li>
+                <li>Check the ruling yourself.</li>
+                <li>Keep the history when you resell.</li>
+              </ul>
+            </article>
+            <article class="who__card" data-reveal="right" style="--i: 1">
+              <h3>Shops</h3>
+              <ul>
+                <li>Show buyers a warranty they can verify.</li>
+                <li>Build a public record of claims honoured.</li>
+                <li>Stand out from the next stall.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="chain" aria-labelledby="chain-title">
+        <div class="wrap">
+          <h2 class="h2" id="chain-title" data-reveal="up">Why a chain</h2>
+          <ul class="points" data-group>
+            <li data-reveal="up" style="--i: 0"><h3>Locked terms</h3><p>The terms can't be edited after the sale.</p></li>
+            <li data-reveal="up" style="--i: 1"><h3>A held deposit</h3><p>The deposit is held by a contract, not by the shop.</p></li>
+            <li data-reveal="up" style="--i: 2"><h3>The same answer</h3><p>Anyone can re-run the same rule with the same facts and get the same answer.</p></li>
+          </ul>
+          <p class="lead-line" data-reveal="up">No token. No special wallet needed to look.</p>
+          <p class="note" data-reveal="up"><strong>How it's checked.</strong> The Covered or Not covered rule is a small logic circuit published on X Layer through TapeOut, so anyone can run it. The pass contract that holds deposits is built and tested but not deployed yet.</p>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <section id="gadgets" aria-labelledby="gadgets-title">
+          <h2 id="gadgets-title" class="visually-hidden">Gadgets covered</h2>
+          <ul class="gadgets" data-group>
+            <li class="gitem" data-reveal="up" style="--i: 0">
+              <div class="gcard">
+                <div class="gcard__img gcard__img--dark">
+                  <img src="/src/assets/img/phone-sm.webp" width="360" height="504" loading="lazy" decoding="async" alt="A phone seen from the back and the front." />
+                </div>
+                <h3 class="gcard__name">Phones</h3>
+                <p class="gcard__line">Screen, battery, cameras, ports and buttons checked.</p>
+              </div>
+            </li>
+            <li class="gitem" data-reveal="up" style="--i: 1">
+              <div class="gcard">
+                <div class="gcard__img gcard__img--small">
+                  <img src="/src/assets/img/laptop-card.webp" width="494" height="404" loading="lazy" decoding="async" alt="A laptop with a detachable keyboard, seen from the back with its stand out." />
+                </div>
+                <h3 class="gcard__name">Laptops</h3>
+                <p class="gcard__line">Keyboard, trackpad, hinges, charger and storage checked.</p>
+              </div>
+            </li>
+            <li class="gitem" data-reveal="up" style="--i: 2">
+              <div class="gcard">
+                <div class="gcard__img">
+                  <img src="/src/assets/img/tablet-card.webp" width="554" height="554" loading="lazy" decoding="async" alt="A tablet showing a colourful clock screen, with its dark back panel behind it." />
+                </div>
+                <h3 class="gcard__name">Tablets</h3>
+                <p class="gcard__line">Touch response, stylus support and cellular checked.</p>
+              </div>
+            </li>
+            <li class="gitem" data-reveal="up" style="--i: 3">
+              <div class="gcard gcard--empty">
+                <h3 class="gcard__name">More soon</h3>
+                <p class="gcard__line">Watches, consoles and other gadgets are planned.</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+      </div>
+
+      <section class="section" id="limits" aria-labelledby="limits-title">
+        <div class="wrap">
+          <div class="limits" data-reveal="up">
+            <h2 class="h2" id="limits-title">What it can't do</h2>
+            <ul>
+              <li>A chain can't tell whether a screen is really cracked, so a named repairer confirms faults.</li>
+              <li>A repairer working with a shop could be wrong.</li>
+              <li>It pays a deposit but can't force a repair.</li>
+              <li>It isn't a legal warranty or insurance, and it hasn't been audited.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tight" id="faq" aria-labelledby="faq-title">
+        <div class="wrap">
+          <h2 class="h2" id="faq-title" data-reveal="up">Questions</h2>
+          <div class="faq" data-group>
+            <details class="faq__item" data-reveal="up" style="--i: 0"><summary>Do I need crypto to use it?<span class="faq__plus" aria-hidden="true"></span></summary><div class="faq__a"><div class="faq__a-inner"><p>Looking at a pass needs no wallet. Taking ownership or filing a claim does.</p></div></div></details>
+            <details class="faq__item" data-reveal="up" style="--i: 1"><summary>What gadgets does it cover?<span class="faq__plus" aria-hidden="true"></span></summary><div class="faq__a"><div class="faq__a-inner"><p>Phones, laptops and tablets first.</p></div></div></details>
+            <details class="faq__item" data-reveal="up" style="--i: 2"><summary>Who decides if a fault is covered?<span class="faq__plus" aria-hidden="true"></span></summary><div class="faq__a"><div class="faq__a-inner"><p>A published rule decides, from facts a named repairer submits.</p></div></div></details>
+            <details class="faq__item" data-reveal="up" style="--i: 3"><summary>What happens if the repairer doesn't respond?<span class="faq__plus" aria-hidden="true"></span></summary><div class="faq__a"><div class="faq__a-inner"><p>A backup repairer can assess. If neither does, the claim is marked unassessed and the deposit rules in the terms apply.</p></div></div></details>
+            <details class="faq__item" data-reveal="up" style="--i: 4"><summary>What if I resell it?<span class="faq__plus" aria-hidden="true"></span></summary><div class="faq__a"><div class="faq__a-inner"><p>The pass, history and remaining warranty move to the new owner.</p></div></div></details>
+            <details class="faq__item" data-reveal="up" style="--i: 5"><summary>What does it cost?<span class="faq__plus" aria-hidden="true"></span></summary><div class="faq__a"><div class="faq__a-inner"><p><span class="placeholder">[Placeholder: pricing is not decided yet.]</span></p></div></div></details>
+          </div>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <section class="banner" data-reveal="up" aria-labelledby="banner-title">
+          <div>
+            <h2 class="banner__title" id="banner-title">Proof that stays with the gadget.</h2>
+            <p class="banner__line">Scan, read, and know what you're buying.</p>
+          </div>
+          <a class="pill" href="/verify">
+            Verify a gadget
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.5 2.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer" data-reveal="up">
+      <div class="wrap footer__inner">
+        <ul class="footer__links" aria-label="Footer">
+          <li><a href="#problem">About</a></li>
+          <li><span class="soon" title="Coming soon">Docs</span></li>
+          <li><span class="soon" title="Coming soon">Contact</span></li>
+        </ul>
+        <div class="footer__mid">
+          <ul class="social" aria-label="Social accounts (placeholders)">
+            <li><span title="Placeholder: no account yet" role="img" aria-label="X: placeholder, no account yet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg></span></li>
+            <li><span title="Placeholder: no account yet" role="img" aria-label="Instagram: placeholder, no account yet"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" /></svg></span></li>
+            <li><span title="Placeholder: no account yet" role="img" aria-label="YouTube: placeholder, no account yet"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 1.8"><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="m10 9.5 5 2.5-5 2.5z" fill="currentColor" /></svg></span></li>
+          </ul>
+          <p class="footer__note">Social links are placeholders. GadgetPass is in development and nothing on this page is live yet.</p>
+        </div>
+        <ul class="footer__links" aria-label="Legal">
+          <li><span class="soon" title="Coming soon">Privacy</span></li>
+          <li><span class="soon" title="Coming soon">Terms</span></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>
