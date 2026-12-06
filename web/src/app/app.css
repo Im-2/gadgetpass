@@ -160,3 +160,4 @@ legend.a-h { padding: 0; margin-bottom: 4px; }
 .prose__toc ol { display: block; columns: 230px; column-gap: 28px; margin: 0; }
 .prose__toc li { break-inside: avoid; padding: 3px 0; }
 .prose__table + p, .prose__table + h3 { margin-top: 18px; }
+.hint--warn { color: #8a2a12; font-weight: 600; }

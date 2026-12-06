@@ -9,6 +9,7 @@ import { Pill, Reveal } from '../ui.tsx';
 import { Link } from '../router.tsx';
 import { appUrl } from '../../links.ts';
 import { store } from '../store.ts';
+import { flagFields, flagSignature } from '../../terms/personal.ts';
 import { PassSheet, STATE_TEXT, day } from '../passview.tsx';
 import { useWallet } from '../wallet.tsx';
 
@@ -103,6 +104,26 @@ export function ShopNew() {
     return { ...t, serialLast4: last4, chainId: CONFIG.chainId, contract: CONFIG.contract, shopWallet: wallet?.address ?? '0x0000000000000000000000000000000000000000', processor: CONFIG.processor, circuitId: CONFIG.circuitId };
   }, [t, wallet?.address, last4]);
 
+  // Free text goes into the pass link and the PDF. Warn about phone numbers and email addresses, and make the shop confirm or edit.
+  const flags = flagFields([
+    { id: 'f-shopName', label: 'Shop name', value: t.shopName },
+    { id: 'f-notes', label: 'Notes', value: t.notes },
+    { id: 'f-primaryLabel', label: 'Name shown for the first-choice repairer', value: t.primaryLabel },
+    { id: 'f-backupLabel', label: 'Name shown for the back-up repairer', value: t.backupLabel },
+    ...t.faults.map((f, i) => ({ id: 'f-fault-list', label: `Listed fault ${i + 1}`, value: f })),
+  ]);
+  const sig = flagSignature(flags);
+  const [ack, setAck] = useState('');
+  const [guard, setGuard] = useState(false);
+  const confirmed = flags.length === 0 || ack === sig;
+  useEffect(() => { if (confirmed) setGuard(false); }, [confirmed]);
+  const flagOf = (id: string) => flags.filter((f) => f.id === id);
+  const WarnNote = ({ id }: { id: string }) => {
+    const f = flagOf(id);
+    return f.length ? <span className="hint hint--warn" role="status">This looks like a {[...new Set(f.flatMap((x) => x.hits.map((h) => (h.kind === 'email' ? 'an email address' : 'a phone number'))))].join(' and ')}. It will appear in the pass link and the PDF.</span> : null;
+  };
+  const editFlagged = () => { const el = document.getElementById(flags[0]!.id); el?.scrollIntoView({ block: 'center' }); (el as HTMLElement | null)?.focus?.(); };
+
   const problems: string[] = [];
   if (!t.brand.trim() || !t.model.trim()) problems.push('Add the brand and model.');
   if (serial.replace(/\s/g, '').length < 4) problems.push('Add the serial number or IMEI (at least 4 characters).');
@@ -121,6 +142,7 @@ export function ShopNew() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!full || !wallet || problems.length) return;
+    if (!confirmed) { setGuard(true); return; }
     if (!chainOk) return setErr('Your wallet is on a different network. Switch to X Layer first.');
     setErr('');
     try {
@@ -147,7 +169,7 @@ export function ShopNew() {
           <fieldset className="panel"><legend className="a-h">The gadget</legend>
             <div className="fields">
               <label className="field">Type<select value={t.type} onChange={(e) => setType(e.target.value as GadgetType)}>{GADGET_TYPES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select></label>
-              <label className="field">Shop name (optional, shown publicly)<input value={t.shopName} maxLength={60} onChange={(e) => set('shopName', e.target.value)} placeholder="Trading name only" /></label>
+              <label className="field">Shop name (optional, shown publicly)<input id="f-shopName" value={t.shopName} maxLength={60} onChange={(e) => set('shopName', e.target.value)} placeholder="Trading name only" /><WarnNote id="f-shopName" /></label>
               <label className="field">Brand<input value={t.brand} maxLength={40} onChange={(e) => set('brand', e.target.value)} required /></label>
               <label className="field">Model<input value={t.model} maxLength={60} onChange={(e) => set('model', e.target.value)} required /></label>
               <label className="field">Storage<input value={t.storage} maxLength={20} onChange={(e) => set('storage', e.target.value)} placeholder="For example 256 GB" /></label>
@@ -174,12 +196,12 @@ export function ShopNew() {
             </ul>
             <h3 className="a-h2">Faults already present at sale</h3>
             <p className="muted">Anything on this list is not covered later. Items marked Faulty above are added automatically.</p>
-            <ul className="a-list">{t.faults.map((f, i) => (<li key={i}><span>{f}</span><button type="button" className="linkbtn" onClick={() => set('faults', t.faults.filter((_, j) => j !== i))}>Remove</button></li>))}</ul>
+            <ul id="f-fault-list" tabIndex={-1} className="a-list">{t.faults.map((f, i) => (<li key={i}><span>{f}</span><button type="button" className="linkbtn" onClick={() => set('faults', t.faults.filter((_, j) => j !== i))}>Remove</button></li>))}</ul>
             <div className="a-add">
               <input value={fault} maxLength={120} onChange={(e) => setFault(e.target.value)} placeholder="For example: small scratch on the back" aria-label="Add a fault" />
               <button type="button" className="pill pill--small" onClick={() => { if (fault.trim() && t.faults.length < 12) { set('faults', [...t.faults, fault.trim()]); setFault(''); } }}>Add</button>
             </div>
-            <label className="field">Notes (optional)<textarea value={t.notes} maxLength={600} rows={3} onChange={(e) => set('notes', e.target.value)} /><span className="hint">Anyone with the pass link can read this, and it is printed in the agreement. Don't put names, phone numbers or addresses here.</span></label>
+            <label className="field">Notes (optional)<textarea id="f-notes" value={t.notes} maxLength={600} rows={3} onChange={(e) => set('notes', e.target.value)} /><span className="hint">Anyone with the pass link can read this, and it is printed in the agreement. Don't put names, phone numbers or addresses here.</span><WarnNote id="f-notes" /></label>
             <label className="field">Photos (optional, up to 3)<input type="file" accept="image/*" multiple onChange={(e) => onPhotos(e.target.files)} /><span className="hint">Only a fingerprint of each photo is recorded. The photos are not uploaded anywhere, so the buyer will not see them yet.</span></label>
           </fieldset>
 
@@ -190,9 +212,9 @@ export function ShopNew() {
               <label className="field">Repairer must respond within (days)<input type="number" min={1} max={30} value={t.responseDays} onChange={(e) => set('responseDays', Number(e.target.value))} /></label>
               <label className="field">Repair must be done within (days)<input type="number" min={1} max={30} value={t.repairDays} onChange={(e) => set('repairDays', Number(e.target.value))} /></label>
               <label className="field">First-choice repairer wallet<input value={t.primaryRepairer} onChange={(e) => set('primaryRepairer', e.target.value.trim())} placeholder="0x…" /></label>
-              <label className="field">Name shown for them<input value={t.primaryLabel} maxLength={40} onChange={(e) => set('primaryLabel', e.target.value)} /><span className="hint">A business name, not a person's name or phone number.</span></label>
+              <label className="field">Name shown for them<input id="f-primaryLabel" value={t.primaryLabel} maxLength={40} onChange={(e) => set('primaryLabel', e.target.value)} /><span className="hint">A business name, not a person's name or phone number.</span><WarnNote id="f-primaryLabel" /></label>
               <label className="field">Back-up repairer wallet<input value={t.backupRepairer} onChange={(e) => set('backupRepairer', e.target.value.trim())} placeholder="0x…" /></label>
-              <label className="field">Name shown for them<input value={t.backupLabel} maxLength={40} onChange={(e) => set('backupLabel', e.target.value)} /></label>
+              <label className="field">Name shown for them<input id="f-backupLabel" value={t.backupLabel} maxLength={40} onChange={(e) => set('backupLabel', e.target.value)} /><span className="hint">A business name, not a person's name or phone number.</span><WarnNote id="f-backupLabel" /></label>
             </div>
             <h3 className="a-h2">Who checks a fault</h3>
             <p>Pick someone you trust to inspect faults. The buyer will see this name before accepting. Add a backup in case the first is unavailable.</p>
@@ -200,6 +222,18 @@ export function ShopNew() {
           </fieldset>
 
           <div className="panel" aria-live="polite">
+            {guard && !confirmed && (
+              <div className="warn" role="alert" data-testid="personal-guard">
+                <b>This text will be public to anyone with the pass link.</b>
+                <span>It will appear in the pass link and in the PDF agreement, and it cannot be taken back once the pass is created. It looks like it contains a phone number or an email address:</span>
+                <ul className="a-problems">{flags.map((f, i) => <li key={i}>{f.label}: “{f.hits.map((h) => h.text).join('”, “')}”</li>)}</ul>
+                <div className="a-actions">
+                  <button type="button" className="pill pill--small" data-testid="guard-edit" onClick={editFlagged}>Edit the text</button>
+                  <button type="button" className="linkbtn" data-testid="guard-confirm" onClick={() => { setAck(sig); }}>Keep it as written</button>
+                </div>
+              </div>
+            )}
+            {flags.length > 0 && confirmed && <p className="notice" data-testid="guard-kept">You chose to keep text that looks like a phone number or an email address. It will be public in the pass link and the PDF. Change it any time before you create the pass.</p>}
             {problems.length > 0 && <ul className="a-problems">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
             {err && <div className="notice" role="alert">{err}</div>}
             {step ? <p>{step}…</p> : <div><Pill type="submit" disabled={problems.length > 0 || !wallet || !chainOk}>Create pass and set aside the deposit</Pill></div>}

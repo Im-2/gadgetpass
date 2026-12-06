@@ -7,7 +7,7 @@ const sections: Section[] = [
     body: (
       <ul>
         <li>There are no accounts, no sign-up and no GadgetPass server. Nobody at GadgetPass receives what you type.</li>
-        <li>There are no analytics, no advertising, no cookies and no third-party scripts or fonts on these pages.</li>
+        <li>There are no analytics, no advertising, no cookies and no third-party scripts or fonts on these pages. The one exception is the optional wallet-app buttons on a phone (see the section on the QR code and pass link).</li>
         <li>Your wallet address is public on the chain, and what the chain records cannot be deleted.</li>
         <li>Names, phone numbers, full serial numbers and photos are never put on the chain.</li>
       </ul>
@@ -20,7 +20,7 @@ const sections: Section[] = [
       <>
         <p>GadgetPass collects nothing itself. The pages run entirely in your browser. What you type into the forms stays in your browser until you choose to record a pass, and then only the items listed below go anywhere.</p>
         <p>When you connect a wallet the page asks it for your wallet address and the network it is on. It does not ask for, see or store a private key or a seed phrase, and it never will. Do not type one into any page of this site.</p>
-        <p>When you read or record a pass, the page talks to the X Layer network through a public node. In the version being prepared for launch that is <code>rpc.xlayer.tech</code>. That node's operator can see your internet address and which pass numbers or wallet addresses you ask about, like any web server. On this public copy no network is set up, so the app makes no such requests at all.</p>
+        <p><b>This public copy contacts no node and no other server.</b> No network is set up in it, so the pages make no requests except to load their own files. Once the contract is on the main network, the app will read and record passes through a public X Layer node, which will be named on this page. Whoever runs that node can see your internet address and which pass numbers or wallet addresses you ask about, like any web server. Your wallet, when connected, talks to its own node as well.</p>
         <p>The pages themselves come from a web host, and a host can keep ordinary request logs (your internet address and the time). That is the host's, not GadgetPass's. The copy at gadgetpass.vercel.app is hosted by Vercel. A copy on DeWEB would be served from its own storage.</p>
       </>
     ),
@@ -54,7 +54,7 @@ const sections: Section[] = [
           <li>Photos. They are fingerprinted in your browser and the files are not uploaded anywhere.</li>
           <li>The price, the shop's name, the notes and the repairers' names. These are in the terms, which sit outside the chain (see the next section). The chain holds only a fingerprint of the terms.</li>
         </ul>
-        <p>The shop name, the notes and the repairer labels are free text. The app cannot stop a person typing a name or a phone number into them. If someone does, it ends up in the pass link and the PDF, not on the chain. The shop form says not to.</p>
+        <p>The shop name, the notes and the repairer labels are free text. The app cannot stop a person typing a name or a phone number into them. If someone does, it ends up in the pass link and the PDF, not on the chain. The shop form says not to, and it warns, and asks the shop to confirm or edit, when a shop name, note, listed fault or repairer name looks like a phone number (7 or more digits) or an email address. That check is only a hint: it cannot recognise a name or a street address, and the shop can choose to keep the text.</p>
       </>
     ),
   },
@@ -66,7 +66,8 @@ const sections: Section[] = [
         <p>The QR code is a link to the app. After the <code>#</code> it carries the pass number and the full terms of the pass, compressed. They are readable by anyone who has the link. They are <b>not encrypted</b>.</p>
         <p>The terms include: the shop's trading name if given; the gadget type, brand, model and storage; the last four characters of the serial number; the price; the condition checklist, listed faults and notes; fingerprints of up to three photos; the repairers' labels; and the wallet addresses of the shop and the repairers.</p>
         <p>Because the terms sit after the <code>#</code>, a web host does not receive them when the link is opened. They are read by the page in your browser. They are also visible to anyone you send the link to, and to anything that reads your clipboard or message history. Treat the link as you would the paper agreement.</p>
-        <p>The PDF agreement contains the same terms, plus the buyer's and shop's wallet addresses and the transaction reference.</p>
+        <p>The PDF agreement prints the same terms, plus the buyer's and shop's wallet addresses, the contract and rule addresses and the acceptance transaction. It also carries, in the file's hidden properties, the pass number, the transaction and the full terms in the same compressed form as the link, and it has a QR code and link to the verify page. Whoever you give the PDF to can read all of it.</p>
+        <p><b>Opening a pass on a phone.</b> The pass page offers buttons to open it in the OKX Wallet or MetaMask app. If you press one, your browser sends the page's address, <b>including the terms</b>, to that wallet maker's link service (web3.okx.com or link.metamask.io), which can see it. Those buttons only do anything when you press them.</p>
       </>
     ),
   },
@@ -81,13 +82,13 @@ const sections: Section[] = [
             <tbody>
               <tr><td>Your chosen role (Shop, Buyer or Repairer)</td><td>So the app opens where you left off.</td><td>Until you clear this site's data in your browser.</td></tr>
               <tr><td>The pass links of passes you made or accepted, with their terms</td><td>So you can open them again.</td><td>Until you clear this site's data.</td></tr>
-              <tr><td>The secret for each pass's serial number (shop only)</td><td>So the shop can later show the serial matches the fingerprint.</td><td>Until you clear this site's data. If it is lost, the match can no longer be shown.</td></tr>
+              <tr><td>The secret for each pass's serial number (shop only)</td><td>It is the other half of the serial-number fingerprint. No screen uses it yet and it is not shown to you.</td><td>Until you clear this site's data. If it is lost, a serial number can never be matched to the fingerprint. Nothing else is affected.</td></tr>
               <tr><td>Which wallet you connected</td><td>So a reload reconnects quietly.</td><td>Until you close the tab.</td></tr>
             </tbody>
           </table>
         </div>
         <p>All of this stays on your device. None is sent to GadgetPass. If your browser refuses storage, the app keeps these in memory only for the visit. Anyone who uses your browser profile can read them.</p>
-        <p>No cookies are set.</p>
+        <p>No cookies are set. Nothing is sent to GadgetPass or any analytics service.</p>
       </>
     ),
   },

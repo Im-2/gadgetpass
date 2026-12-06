@@ -42,7 +42,7 @@ const sections: Section[] = [
         </ol>
         <p>The deposit is held by the contract and shows as backing the warranty. The warranty starts only when the buyer has accepted <em>and</em> the deposit is in. If the buyer has not accepted yet, you can cancel the pass and take your deposit back.</p>
         <p>If you keep your promise, you can take the deposit back 30 days after the warranty ends. If a claim is ruled Covered and the repair is not confirmed before its deadline, anyone can trigger the payout and the deposit goes to the buyer.</p>
-        <p>The serial number is not stored anywhere in readable form. The contract holds a fingerprint made from the serial number and a random secret. The secret stays in this browser, so keep using the same browser for that pass. If it is cleared you can no longer show the serial matches.</p>
+        <p>The full serial number is not stored anywhere. The contract holds a fingerprint made from the serial number and a random secret, and the terms show only its last four characters. The app keeps the secret in this browser and does not show it to you. <b>No screen uses it yet</b>, so for now there is no way to prove that a serial number matches the fingerprint. If the browser data is cleared the secret is gone for good. Nothing else depends on it: the pass, claims and payouts work without it.</p>
       </>
     ),
   },
@@ -112,8 +112,8 @@ const sections: Section[] = [
       <>
         <p>Open the app and choose Check a pass. There are two ways:</p>
         <ul>
-          <li><b>Look up a pass.</b> Enter a pass number. The page reads the chain and shows its state, and, if you also have the pass link, checks that the terms in the link match the fingerprint recorded on chain.</li>
-          <li><b>Check an agreement PDF.</b> Choose the PDF file. The page rebuilds what the agreement should say from the terms inside it and from the chain, and compares it with the text of the file. If anything was changed, it says so.</li>
+          <li><b>Look up a pass.</b> Enter a pass number. The page reads the chain and shows the pass's status, warranty length, deposit and terms fingerprint. If you also paste the fingerprint printed in the agreement, it tells you whether it is the same as the one recorded for that pass. (The link in the agreement fills both in.) It does not read the terms in a pass link; the pass page itself does that, and warns you and switches Accept off if they differ from the record.</li>
+          <li><b>Check an agreement PDF.</b> Choose the PDF file. The page rebuilds what the agreement should say from the terms stored inside the file and from the chain, and compares it with the text of the file. It also checks that the acceptance transaction is for this pass. If anything was changed, it says so.</li>
         </ul>
         <p>Both checks run in your browser. The PDF is not uploaded anywhere. The check needs the app to be connected to the network, which it is not yet on this public copy (see Limits).</p>
       </>
@@ -191,6 +191,7 @@ const sections: Section[] = [
         <li><b>The app is not live yet.</b> The contract is not deployed to mainnet, so on this public copy the app pages only explain this. The full flow has only been run on a private test copy of the network.</li>
         <li>Filing a claim, reporting a finding, confirming a repair and transferring a gadget to a new owner exist in the contract and its tests, but the app has no screens for them yet.</li>
         <li>Photos are not uploaded, so a buyer cannot see them. Only their fingerprints are kept.</li>
+        <li>The serial-number fingerprint cannot be checked yet, and the secret it needs is kept only in the shop's browser and is not shown or backed up.</li>
         <li>The pass link carries the terms. If the link is lost and the PDF is lost, the terms cannot be shown again. The chain holds only the fingerprint.</li>
         <li>Only browser wallets that announce themselves are supported, and phone deep links to MetaMask and OKX Wallet are untested. WalletConnect is not added.</li>
         <li>The wallet connection has been tested with simulated wallets only, not with a real wallet extension or phone app.</li>

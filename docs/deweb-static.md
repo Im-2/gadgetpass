@@ -41,3 +41,7 @@ The 0.08 is exact. The upload figure is an estimate: the gas per byte (220) was 
 ## Vercel mirror (2026-12-06)
 
 Deployed `web/dist-public` (built with no `deployments/local.json`, so no network is configured) to the Vercel Hobby plan as project `gadgetpass`, address https://gadgetpass.vercel.app. No environment variables, no custom domain, no add-ons. App pages show "not live yet" and offer no wallet actions until a mainnet contract exists. The public build was scanned for test-wallet strings, the local fork address and RPC, and key words: none found.
+
+### Checks on the live mirror (2026-12-06)
+
+No cookies are set (checked in a browser and in the response headers on every page). The only browser storage is `gp.role` in localStorage. No request leaves the site's own origin. The public build contains no node address. The phone buttons that open a pass in the OKX Wallet or MetaMask app send the full page address, including the terms, to that wallet maker's link service when pressed.

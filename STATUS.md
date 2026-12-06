@@ -1,6 +1,6 @@
 # GadgetPass status
 
-Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-06.
+Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-06 (second update: claims on the Docs and Privacy pages checked against the code, free-text guard added).
 
 States: **Done and tested** · **Built, not tested** · **Mocked or placeholder** · **Not started**.
 "Fork" means a private copy of X Layer run with anvil on one computer. No mainnet transaction has been made for GadgetPass itself.
@@ -50,8 +50,10 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | **Repairer:** file claim, report finding, confirm repair, payout screens | Not started | Contract can do it; no screens |
 | Resale / transfer screens | Not started | Contract can do it; no screens |
 | **Verify:** look up a pass, check agreement PDF, fingerprint check | Done and tested | Fork build: genuine PDF passes, tampered PDF fails, wrong fingerprint fails |
-| Docs page | Done and tested | Browser script (links, contents, widths). Wording is mine and not reviewed by anyone else |
-| Privacy page | Done and tested | Same. Not reviewed by a lawyer |
+| Docs page | Done and tested | Browser script (links, contents, widths). Statements about verify, PDF, serial secret checked against the code on 2026-12-06. Wording is mine and not reviewed by anyone else |
+| Privacy page | Done and tested | Same, plus cookies and network requests checked on the live site. Not reviewed by a lawyer |
+| Free-text guard on the shop form (phone numbers, emails in shop name, notes, listed faults, repairer names) | Done and tested | 5 unit tests; browser script on the fork build, desktop and phone: warns, quotes the text, edit or confirm, re-asks when the text changes, never edits the text. A hint only: it cannot spot names or street addresses |
+| Serial-number fingerprint check (uses the shop's saved secret) | Not started | The secret is saved but no screen uses or shows it; if lost it cannot be recovered |
 | Phone, laptop and tablet use of the sale flow | Built, not tested | Phone and desktop widths in a browser; no real phone and no tablet |
 
 ## PDF
