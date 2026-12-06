@@ -1,0 +1,30 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.key
+
+node_modules/
+
+contracts/out/
+contracts/cache/
+
+web/node_modules/
+web/dist/
+web/shots/video/
+
+# third-party photos used by the landing page: not published (rights not confirmed)
+ui/
+web/src/assets/img/
+
+# screenshots and recordings (they show those photos); a few photo-free ones live in docs/screens/
+web/shots/
+
+# misc
+.DS_Store
+*.log
+broadcast/
+*keystore*
+wallet*.json
+*.pem
+*.mnemonic
