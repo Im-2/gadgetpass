@@ -1,0 +1,25 @@
+{
+  "chainId": 196,
+  "processorNumber": 180,
+  "processor": "0x7335a50819d44402e3D5E00239bBB80A13E7308F",
+  "circuitId": "26",
+  "name": "26.2.180.tape",
+  "mintTx": "0x7746db4d0d31684c844d81cb38767f6fe41c3e2bb5690d99a45d0c04b30cf5b5",
+  "tapeoutTx": "0xb3c8c9107f8b6db35fe1f0d71d22ae698b66953fa77f90dcd093522890f952e9",
+  "tapeoutBlock": "77811715",
+  "owner": "0x0a3284655Db134132C15ecd00776949295Dae08a",
+  "ownerIsUs": true,
+  "netlistMatches": true,
+  "info": {
+    "nIn": 7,
+    "nOut": 4,
+    "nState": 0,
+    "gates": 18
+  },
+  "evalChecks": 128,
+  "mismatches": 0,
+  "firstMismatches": [],
+  "totalSpentOKB": "0.013187171900358595",
+  "balanceAfterOKB": "0.001846717819335891",
+  "netlistSha256": "18fe9e6f8d88a1e7bc2725e1c8edf887d0748ab6d377f500310507d8bfca4b2b"
+}

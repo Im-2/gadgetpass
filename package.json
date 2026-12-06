@@ -1,0 +1,23 @@
+{
+  "name": "gadgetpass",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test circuit/test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "circuit:build": "node circuit/src/build.ts",
+    "tapeout:verify-live": "node scripts/tapeout/verify-live.ts",
+    "tapeout:simulate": "node scripts/tapeout/simulate-tapeout.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "solc": "^0.8.28",
+    "typescript": "^5.8.3"
+  },
+  "dependencies": {
+    "viem": "^2.21.54"
+  }
+}
