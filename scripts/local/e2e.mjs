@@ -32,7 +32,8 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   await s.getByLabel('Photos (optional, up to 3)').setInputFiles('C:/Users/hp/AppData/Local/Temp/p1.png');
   await settle(s);
   await shot(s, `${tag}-03-register-filled`);
-  const create = s.getByRole('button', { name: /Create pass and lock the deposit/ });
+  await s.locator('fieldset', { has: s.getByText('Warranty and deposit') }).screenshot({ path: `${OUT}/${tag}-wording-shop-form-repairers.png` });
+  const create = s.getByRole('button', { name: /Create pass and set aside the deposit/ });
   await create.click();
   await s.getByTestId('open-pass').waitFor({ timeout: 90000 });
   await settle(s);
@@ -48,8 +49,10 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   // buyer
   const buyer = await mk(w, h); const b = buyer.p;
   await b.goto(link); await b.getByText('Accept and sign').first().waitFor({ timeout: 30000 }); await settle(b);
-  check(await b.getByText('match the fingerprint locked on the chain').count() > 0, `${tag}: terms match the on-chain fingerprint`);
+  check(await b.getByText('recorded permanently for this pass').count() > 0, `${tag}: terms match the on-chain fingerprint`);
   await shot(b, `${tag}-06-buyer-scan-page`);
+  await b.locator('.pv__block', { has: b.getByRole('heading', { name: 'Warranty' }) }).screenshot({ path: `${OUT}/${tag}-wording-warranty-card.png` });
+  await b.locator('.pv__block', { has: b.getByRole('heading', { name: 'Who checks a fault' }) }).screenshot({ path: `${OUT}/${tag}-wording-who-checks-a-fault.png` });
   await b.getByTestId('use-test-buyer').click();
   await settle(b);
   await shot(b, `${tag}-07-buyer-connected`, false);
@@ -57,7 +60,7 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
   await b.getByRole('button', { name: 'Accept and sign' }).last().click();
   const d = await dl; const pdfPath = `${OUT}/${tag}-agreement-${id}.pdf`; await d.saveAs(pdfPath);
   check(fs.statSync(pdfPath).size > 5000, `${tag}: agreement PDF downloaded (${fs.statSync(pdfPath).size} bytes)`);
-  await b.getByText('Accepted by wallet').waitFor(); await settle(b);
+  await b.getByText('Accepted by').waitFor(); await settle(b);
   await shot(b, `${tag}-08-buyer-accepted`);
 
   // verify page: genuine

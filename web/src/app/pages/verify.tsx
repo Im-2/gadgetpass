@@ -29,7 +29,7 @@ export function Verify() {
       setPass(p);
       if (f.trim()) {
         const ok = p.conditionHash.toLowerCase() === f.trim().toLowerCase();
-        setFpResult({ ok, text: ok ? 'The fingerprint matches the terms the shop locked on the chain.' : 'The fingerprint does not match. These are not the terms locked for this pass.' });
+        setFpResult({ ok, text: ok ? 'The fingerprint matches the terms the shop set for this pass.' : 'The fingerprint does not match. These are not the terms locked for this pass.' });
       }
     } catch (e) { setErr(`Could not read from the network: ${(e as Error).message}`); }
   };
@@ -65,18 +65,18 @@ export function Verify() {
           <dl className="pv__list" data-testid="pass-facts">
             <div className="pv__row"><dt>Pass</dt><dd>{pass.id}</dd></div>
             <div className="pv__row"><dt>Status</dt><dd>{STATE_TEXT[pass.state]}</dd></div>
-            <div className="pv__row"><dt>Shop wallet</dt><dd><code>{short(pass.shop)}</code></dd></div>
+            <div className="pv__row"><dt>Shop's digital ID</dt><dd><code>{short(pass.shop)}</code></dd></div>
             <div className="pv__row"><dt>Warranty</dt><dd>{pass.warrantyDays} days{pass.startedAt ? `, until ${day(pass.coverageEnd - 1)}` : ', not started'}</dd></div>
             <div className="pv__row"><dt>Deposit</dt><dd>{Number(pass.deposit) / 1e6} USDC</dd></div>
             <div className="pv__row"><dt>Terms fingerprint</dt><dd><code>{short(pass.conditionHash)}</code></dd></div>
           </dl>
         )}
-        <p className="muted">The full terms (condition, faults, coverage) are in the pass link or QR code the shop gave out; this page only reads what the chain holds.</p>
+        <p className="muted">The full terms (condition, faults, coverage) are in the pass link or QR code the shop gave out; this page only reads the basic facts recorded permanently for the pass.</p>
       </Reveal>
 
       <Reveal index={4} className="panel">
         <h2 className="a-h">Check an agreement</h2>
-        <p>Upload the PDF you were given. It is read on this device, never uploaded. We rebuild what it should say from the chain and compare it, word for word.</p>
+        <p>Upload the PDF you were given. It is read on this device, never uploaded. We rebuild what it should say from the permanent record and compare it, word for word.</p>
         <label className="field">Agreement file (PDF)<input type="file" accept="application/pdf,.pdf" onChange={(e) => onFile(e.target.files?.[0])} data-testid="agreement-file" /></label>
         {busy && <p role="status">Checking…</p>}
         {verdict && (

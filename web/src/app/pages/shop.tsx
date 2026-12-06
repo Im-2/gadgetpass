@@ -35,7 +35,7 @@ export function ShopHome() {
       {err && <div className="notice" role="alert">Could not read from the network: {err}</div>}
       <Reveal index={3} className="panel">
         <h2 className="a-h">Your record</h2>
-        <p className="muted">Plain counts, read from the contract's events. There is no score formula yet.</p>
+        <p className="muted">Plain counts, read from the permanent record. There is no score formula yet.</p>
         <dl className="counts">
           <div><dt>Gadgets sold with a pass</dt><dd>{s?.sold ?? '–'}</dd></div>
           <div><dt>Claims filed</dt><dd>{s?.claims ?? '–'}</dd></div>
@@ -101,7 +101,7 @@ export function ShopNew() {
   if (serial.replace(/\s/g, '').length < 4) problems.push('Add the serial number or IMEI (at least 4 characters).');
   if (!(t.warrantyDays >= 1 && t.warrantyDays <= 254)) problems.push('Warranty length must be 1 to 254 days.');
   if (!/^\d+(\.\d{1,6})?$/.test(t.depositUsdc) || depositUnits(t.depositUsdc) === 0n) problems.push('Deposit must be more than zero.');
-  if (!isAddr(t.primaryRepairer) || !isAddr(t.backupRepairer)) problems.push('Both repairers need a wallet address.');
+  if (!isAddr(t.primaryRepairer) || !isAddr(t.backupRepairer)) problems.push('Both repairers need a wallet address (their digital ID).');
   else if (t.primaryRepairer.toLowerCase() === t.backupRepairer.toLowerCase()) problems.push('The two repairers must be different.');
   else if (wallet && [t.primaryRepairer, t.backupRepairer].some((a) => a.toLowerCase() === wallet.address.toLowerCase())) problems.push('A repairer cannot be the shop itself.');
 
@@ -186,14 +186,16 @@ export function ShopNew() {
               <label className="field">Back-up repairer wallet<input value={t.backupRepairer} onChange={(e) => set('backupRepairer', e.target.value.trim())} placeholder="0x…" /></label>
               <label className="field">Name shown for them<input value={t.backupLabel} maxLength={40} onChange={(e) => set('backupLabel', e.target.value)} /></label>
             </div>
+            <h3 className="a-h2">Who checks a fault</h3>
+            <p>Pick someone you trust to inspect faults. The buyer will see this name before accepting. Add a backup in case the first is unavailable.</p>
             {local && <p className="muted">The two repairers above are test wallets on the local copy. They are mock stand-ins, not real businesses.</p>}
           </fieldset>
 
           <div className="panel" aria-live="polite">
             {problems.length > 0 && <ul className="a-problems">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
             {err && <div className="notice" role="alert">{err}</div>}
-            {step ? <p>{step}…</p> : <div><Pill type="submit" disabled={problems.length > 0 || !wallet}>Create pass and lock the deposit</Pill></div>}
-            <p className="muted">This uses {local ? 'a test wallet on the local copy (mock money, nothing real)' : 'your connected wallet'}. You will lock {t.depositUsdc || '0'} USDC.</p>
+            {step ? <p>{step}…</p> : <div><Pill type="submit" disabled={problems.length > 0 || !wallet}>Create pass and set aside the deposit</Pill></div>}
+            <p className="muted">This uses {local ? 'a test wallet on the local copy (mock money, nothing real)' : 'your connected wallet'}. You will set aside {t.depositUsdc || '0'} USDC as the shop's deposit.</p>
           </div>
         </form>
         <aside className="a-preview" aria-label="Preview of what the buyer sees">
@@ -212,7 +214,7 @@ function PassCreated({ id, link, terms }: { id: number; link: string; terms: Ter
     <div className="wrap screen">
       <Reveal index={0}><p className="screen__eyebrow">Pass {id} created</p></Reveal>
       <Reveal index={1}><h1 className="screen__title">Ready to hand over.</h1></Reveal>
-      <Reveal index={2}><p className="screen__lead">The deposit of {terms.depositUsdc} USDC is locked. The buyer scans this code, reads the terms and accepts. The warranty starts when they do.</p></Reveal>
+      <Reveal index={2}><p className="screen__lead">The shop's deposit of {terms.depositUsdc} USDC has been set aside. The buyer scans this code, reads the terms and accepts. The warranty starts when they do.</p></Reveal>
       <Reveal index={3} className="panel printable">
         <div className="a-qr" dangerouslySetInnerHTML={{ __html: q.svg }} />
         <p className="muted">{terms.brand} {terms.model} · Pass {id}</p>
@@ -241,7 +243,7 @@ export function ShopPass({ id }: { id: number }) {
           <div className="a-qr" dangerouslySetInnerHTML={{ __html: q.svg }} />
           <div className="a-actions"><button className="pill" type="button" onClick={() => window.print()}>Print this page</button><a className="pill" href={link}>Open the buyer page</a></div>
         </Reveal>
-      ) : <div className="notice">The link for this pass is not saved in this browser. It was made on another browser or has been cleared. The pass itself is safe on the chain, but the terms live in the link, so keep a copy of each link.</div>}
+      ) : <div className="notice">The link for this pass is not saved in this browser. It was made on another browser or has been cleared. The pass itself is recorded permanently, but the terms live in the link, so keep a copy of each link.</div>}
       <div><Link className="pill pill--small" to="/app/shop">Back to your passes</Link></div>
     </div>
   );

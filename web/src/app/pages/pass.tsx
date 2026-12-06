@@ -84,15 +84,15 @@ export function PublicPass({ id }: { id: number }) {
   return (
     <div className="wrap screen">
       {l.termsError && (
-        <Reveal className="warn" index={0}><b>The full terms are missing.</b> {l.termsError} Only what the chain holds is shown below. Ask the shop for the original QR code or link before accepting.</Reveal>
+        <Reveal className="warn" index={0}><b>The full terms are missing.</b> {l.termsError} Only the basic facts recorded permanently for this pass are shown below. Ask the shop for the original QR code or link before accepting.</Reveal>
       )}
       {l.terms && !l.match && (
-        <Reveal className="warn" index={0} ><b>Do not accept. These terms do not match the chain.</b> The terms in this link have been changed or belong to a different pass. The fingerprint the shop locked on the chain is different from the fingerprint of the terms shown here, so accepting is switched off.</Reveal>
+        <Reveal className="warn" index={0} ><b>Do not accept. These terms do not match the record.</b> The terms in this link have been changed or belong to a different pass. The fingerprint recorded permanently for this pass is different from the fingerprint of the terms shown here, so accepting is switched off.</Reveal>
       )}
       {l.terms && l.match && !l.consistent && (
-        <Reveal className="warn" index={0}><b>Do not accept.</b> The terms agree with their fingerprint but not with the pass on the chain (shop, deposit, length or repairers differ). Accepting is switched off.</Reveal>
+        <Reveal className="warn" index={0}><b>Do not accept.</b> The terms agree with their fingerprint but not with the pass record (shop, deposit, length or repairers differ). Accepting is switched off.</Reveal>
       )}
-      {l.terms && l.consistent && <Reveal className="notice" index={0}>The full terms in this link match the fingerprint locked on the chain. Nothing has been changed.</Reveal>}
+      {l.terms && l.consistent && <Reveal className="notice" index={0}>The full terms in this link match the fingerprint recorded permanently for this pass. Nothing has been changed.</Reveal>}
 
       {l.terms ? <PassSheet terms={l.terms} chain={l.chain} id={id} /> : <ChainOnly chain={l.chain} id={id} />}
 
@@ -101,8 +101,8 @@ export function PublicPass({ id }: { id: number }) {
           <>
             <h2 className="a-h">Agreement</h2>
             {justAccepted && <p><b>Accepted.</b> Your agreement has been downloaded. If it did not start, use the button below.</p>}
-            <p>Accepted by wallet <code>{short(accepted.owner)}</code> on {dayTime(accepted.timestamp)}.</p>
-            <p className="muted">Acceptance transaction <code>{short(accepted.tx)}</code></p>
+            <p>Accepted by <code>{short(accepted.owner)}</code> on {dayTime(accepted.timestamp)}.</p>
+            <p className="muted">Acceptance record <code>{short(accepted.tx)}</code></p>
             <div className="a-actions">
               {l.terms && l.consistent && <button className="pill" type="button" disabled={pdfBusy} onClick={() => download(l, accepted)}>{pdfBusy ? 'Preparing…' : 'Download the agreement (PDF)'}</button>}
               <a className="pill" href={`/verify?pass=${id}&fp=${l.chain.conditionHash}`}>Check this agreement</a>
@@ -111,11 +111,11 @@ export function PublicPass({ id }: { id: number }) {
         ) : (
           <>
             <h2 className="a-h">Accept and sign</h2>
-            <p>Accepting is recorded on the chain from your wallet. It starts the warranty. {canAccept ? '' : l.chain.funded ? '' : 'The shop has not locked the deposit yet.'}</p>
+            <p>Accepting is recorded permanently and signed from your digital wallet (an app that proves who you are). It starts the warranty. You put no money down: only the shop has paid a deposit. Your wallet may charge a small network fee. {canAccept ? '' : l.chain.funded ? '' : 'The shop has not locked the deposit yet.'}</p>
             {!wallet ? (
               <div className="a-actions">
                 {CONFIG.ready && CONFIG.isLocal && <button className="pill" type="button" data-testid="use-test-buyer" onClick={() => setWallet(testWallet('buyer'))}>Use the test buyer wallet (local copy, mock)</button>}
-                <button className="pill" type="button" onClick={async () => { try { setErr(''); setWallet(await connectBrowserWallet()); } catch (e) { setErr((e as Error).message); } }}>Connect a browser wallet</button>
+                <button className="pill" type="button" onClick={async () => { try { setErr(''); setWallet(await connectBrowserWallet()); } catch (e) { setErr((e as Error).message); } }}>Connect a wallet</button>
               </div>
             ) : (
               <>
@@ -136,9 +136,9 @@ function ChainOnly({ chain, id }: { chain: PassView; id: number }) {
   return (
     <section className="panel">
       <p className="screen__eyebrow">Pass {id}</p>
-      <h2 className="a-h">What the chain holds</h2>
+      <h2 className="a-h">What is recorded permanently</h2>
       <dl className="pv__list">
-        <div className="pv__row"><dt>Shop wallet</dt><dd><code>{short(chain.shop)}</code></dd></div>
+        <div className="pv__row"><dt>Shop's digital ID</dt><dd><code>{short(chain.shop)}</code></dd></div>
         <div className="pv__row"><dt>Warranty length</dt><dd>{chain.warrantyDays} days</dd></div>
         <div className="pv__row"><dt>Deposit</dt><dd>{(Number(chain.deposit) / 1e6).toString()} USDC</dd></div>
         <div className="pv__row"><dt>Status</dt><dd>{chain.accepted ? 'Accepted' : 'Waiting for the buyer'}</dd></div>

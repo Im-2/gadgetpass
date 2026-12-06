@@ -14,7 +14,7 @@ export const STATE_TEXT: Record<number, string> = {
   [PassState.Closed]: 'Closed',
 };
 
-const Chain = ({ preview }: { preview?: boolean }) => <span className="tag tag--chain">{preview ? 'Will be locked on the chain' : 'Confirmed on the chain'}</span>;
+const Chain = ({ label }: { label: string }) => <span className="tag tag--chain">{label}</span>;
 const Shop = () => <span className="tag">The shop's statement</span>;
 
 function Block({ title, tag, children }: { title: string; tag?: ReactNode; children: ReactNode }) {
@@ -63,13 +63,15 @@ export function PassSheet({ terms, chain, preview, id }: { terms: Terms; chain?:
         {terms.photos.length > 0 && <p className="muted">{terms.photos.length} photo{terms.photos.length > 1 ? 's were' : ' was'} taken at sale. Only their fingerprints are recorded; the photos stay with the shop.</p>}
       </Block>
 
-      <Block title="Warranty" tag={<Chain preview={preview} />}>
+      <Block title="Warranty" tag={<Chain label="Backed by the shop's deposit" />}>
         <dl className="pv__list">
           <Row k="Length">{terms.warrantyDays} days</Row>
           <Row k="Starts">{running ? day(chain!.startedAt) : preview ? 'When the buyer accepts' : 'When you accept'}</Row>
           {running && <Row k="Last day to file a claim">{day(chain!.coverageEnd - 1)}</Row>}
-          <Row k="Deposit held for the buyer">{terms.depositUsdc} USDC <span className="muted">(a digital dollar). The shop locked it so a valid claim can be paid.</span></Row>
+          <Row k="Shop's deposit">{terms.depositUsdc} USDC <span className="muted">The shop has set aside this money to pay valid claims. The buyer pays nothing extra.</span></Row>
         </dl>
+        <h4>How the deposit works</h4>
+        <p>If the shop keeps its promise, it can take its deposit back 30 days after the warranty ends. If a claim is judged valid and the shop does not get the gadget repaired in time, the buyer is paid from the deposit.</p>
       </Block>
 
       <Block title="What is covered" tag={<Shop />}>
@@ -78,7 +80,9 @@ export function PassSheet({ terms, chain, preview, id }: { terms: Terms; chain?:
         <ul className="pv__bullets">{EXCLUSIONS.map((c) => <li key={c}>{c}</li>)}</ul>
       </Block>
 
-      <Block title="The two repairers" tag={<Chain preview={preview} />}>
+      <Block title="Who checks a fault" tag={<Chain label={preview ? 'Will be recorded permanently' : 'Recorded permanently'} />}>
+        <p>If something goes wrong, take the gadget to {terms.primaryLabel || 'the first-choice repairer'}. They inspect it and report what they find: the type of fault, whether there is liquid or physical damage, and whether it was opened elsewhere. The warranty rules then decide Covered or Not covered. The shop can't overrule it, and neither can the buyer.</p>
+        <p className="muted">If they are unavailable, the back-up is {terms.backupLabel || 'the second repairer'}.</p>
         <dl className="pv__list">
           <Row k="First choice">{terms.primaryLabel || 'Repairer'} <code>{short(terms.primaryRepairer)}</code></Row>
           <Row k="Back-up">{terms.backupLabel || 'Repairer'} <code>{short(terms.backupRepairer)}</code></Row>

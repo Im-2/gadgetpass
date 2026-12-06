@@ -79,8 +79,8 @@ export function buildAgreement(d: AgreementData): Op[] {
 
   section('Parties');
   kv('Shop', t.shopName || 'Not given');
-  kv('Shop wallet', d.shop);
-  kv('Buyer wallet', d.buyer);
+  kv("Shop's digital ID", d.shop);
+  kv("Buyer's digital ID", d.buyer);
 
   section('Gadget');
   kv('Type', t.type.charAt(0).toUpperCase() + t.type.slice(1));
@@ -101,7 +101,8 @@ export function buildAgreement(d: AgreementData): Op[] {
   kv('Starts', utc(d.startedAt));
   kv('Claims can be filed until', utc(d.coverageEnd));
   kv('Length', `${t.warrantyDays} days`);
-  kv('Deposit held', `${formatUsdc(depositUnits(t.depositUsdc))} USDC`);
+  kv("Shop's deposit", `${formatUsdc(depositUnits(t.depositUsdc))} USDC`);
+  kv('How the deposit works', 'The shop has set aside this money to pay valid claims. The buyer pays nothing extra. If the shop keeps its promise, it can take its deposit back 30 days after the warranty ends. If a claim is judged valid and the shop does not get the gadget repaired in time, the buyer is paid from the deposit.', 62);
   kv('Repair period', `${t.repairDays} days after a claim is ruled covered`);
   kv('Response period', `${t.responseDays} days`);
   ops.push({ k: 'text', style: 'h2', s: 'Covered fault types' });
@@ -109,11 +110,12 @@ export function buildAgreement(d: AgreementData): Op[] {
   ops.push({ k: 'text', style: 'h2', s: 'Not covered' });
   bullets(EXCLUSIONS);
 
-  section('Repairers');
+  section('Who checks a fault');
+  wrap(`If something goes wrong, take the gadget to ${t.primaryLabel || 'the first-choice repairer'}. They inspect it and report what they find: the type of fault, whether there is liquid or physical damage, and whether it was opened elsewhere. The warranty rules then decide Covered or Not covered. The shop can't overrule it, and neither can the buyer.`, 88).forEach((s) => ops.push({ k: 'text', style: 'body', s: ascii(s) }));
   kv('Primary repairer', t.primaryLabel || 'Not named');
-  kv('Primary wallet', t.primaryRepairer, 44);
+  kv('Primary digital ID', t.primaryRepairer, 44);
   kv('Backup repairer', t.backupLabel || 'Not named');
-  kv('Backup wallet', t.backupRepairer, 44);
+  kv('Backup digital ID', t.backupRepairer, 44);
 
   section('If something fails');
   CLAIM_STEPS.forEach((s, i) => ops.push({ k: 'bullet', lines: wrap(s, 80), mark: `${i + 1}.` }));
@@ -201,11 +203,11 @@ export async function verifyAgreement(bytes: Uint8Array, chain: ChainReader): Pr
   const fingerprint = termsHash(terms);
 
   let cp: ChainPass;
-  try { cp = await chain.getPass(k.pass); } catch { return fail('The pass exists on the chain', `Pass ${k.pass} was not found.`); }
-  pass('The pass exists on the chain', `Pass ${k.pass}`);
+  try { cp = await chain.getPass(k.pass); } catch { return fail('The pass exists in the permanent record', `Pass ${k.pass} was not found.`); }
+  pass('The pass exists in the permanent record', `Pass ${k.pass}`);
 
-  if (!same(cp.conditionHash, fingerprint)) return fail('The terms match the fingerprint stored on the chain', 'The terms in this file are not the ones the shop locked.');
-  pass('The terms match the fingerprint stored on the chain', fingerprint);
+  if (!same(cp.conditionHash, fingerprint)) return fail('The terms match the fingerprint recorded for this pass', 'The terms in this file are not the terms the shop set.');
+  pass('The terms match the fingerprint recorded for this pass', fingerprint);
 
   const consistent =
     same(terms.shopWallet, cp.shop) && same(terms.contract, chain.contract) && terms.chainId === chain.chainId &&
@@ -213,12 +215,12 @@ export async function verifyAgreement(bytes: Uint8Array, chain: ChainReader): Pr
     same(terms.primaryRepairer, cp.primaryRepairer) && same(terms.backupRepairer, cp.backupRepairer) &&
     same(terms.processor, cp.processor) && terms.circuitId === cp.circuitId &&
     terms.responseDays * 86400 === cp.responsePeriod && terms.repairDays * 86400 === cp.repairPeriod;
-  if (!consistent) return fail('The terms agree with the pass on the chain', 'Shop, deposit, warranty length, repairers or rule differ.');
-  pass('The terms agree with the pass on the chain');
+  if (!consistent) return fail('The terms agree with the pass record', 'Shop, deposit, warranty length, repairers or rule differ.');
+  pass('The terms agree with the pass record');
 
   const acc = await chain.getAcceptance(k.tx);
-  if (!acc || acc.passId !== k.pass) return fail('The acceptance transaction is for this pass', 'The transaction is not an acceptance of this pass.');
-  pass('The acceptance transaction is for this pass', k.tx);
+  if (!acc || acc.passId !== k.pass) return fail('The acceptance record is for this pass', 'That record is not an acceptance of this pass.');
+  pass('The acceptance record is for this pass', k.tx);
 
   const data: AgreementData = {
     passId: k.pass, terms, fingerprint, chainId: chain.chainId, contract: chain.contract, processor: cp.processor, circuitId: cp.circuitId,

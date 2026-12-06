@@ -110,7 +110,7 @@ export async function createAndFund(w: WalletClient, t: Terms, serial: string, o
     if (r.status !== 'success') throw new Error('The network rejected a step.');
     return r;
   };
-  onStep('Allowing the deposit to be held (step 1 of 3)');
+  onStep('Allowing the deposit to be set aside (step 1 of 3)');
   await send(() => w.writeContract({ account, chain: w.chain, address: cfg.usdc, abi: ERC20, functionName: 'approve', args: [cfg.contract, deposit] }));
   onStep('Creating the pass (step 2 of 3)');
   const r = await send(() =>
@@ -125,7 +125,7 @@ export async function createAndFund(w: WalletClient, t: Terms, serial: string, o
   );
   const created = r.logs.find((l) => l.address.toLowerCase() === cfg.contract.toLowerCase() && l.topics.length === 3);
   const passId = Number(BigInt(created!.topics[1]!));
-  onStep('Locking the deposit (step 3 of 3)');
+  onStep('Setting aside the deposit (step 3 of 3)');
   await send(() => w.writeContract({ account, chain: w.chain, address: cfg.contract, abi, functionName: 'fund', args: [BigInt(passId)] }));
   return { passId, secret };
 }
