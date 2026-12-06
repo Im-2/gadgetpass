@@ -37,3 +37,7 @@ The 0.08 is exact. The upload figure is an estimate: the gas per byte (220) was 
 - Test wallets exist only in the local-fork build (`npm run build:local`, or `vite` in dev). The public/DeWEB build (`npm run build`) does not contain them: checked by searching the built files for the test-key text.
 - **WalletConnect: not added.** It needs a project ID from the Reown dashboard (an account to create, which needs your decision) and talks to a WalletConnect relay over a WebSocket on another host. TapeKit blocks off-chain fetch/XHR/script requests by default and allows only its node URLs (§7.5, §7.8); the spec notes a Service Worker cannot block WebSockets, so a relay connection might get through, but that is an off-chain dependency that also removes the "100% on-chain" badge, and I could not test any of it without a project ID and a published site. Not faked.
 - Phone deep links (MetaMask `link.metamask.io/dapp/...`, OKX `web3.okx.com/download?deeplink=...`) come from each wallet's own documentation. They are built and checked for shape, but not opened in a real wallet app.
+
+## Vercel mirror (2026-12-06)
+
+Deployed `web/dist-public` (built with no `deployments/local.json`, so no network is configured) to the Vercel Hobby plan as project `gadgetpass`, address https://gadgetpass.vercel.app. No environment variables, no custom domain, no add-ons. App pages show "not live yet" and offer no wallet actions until a mainnet contract exists. The public build was scanned for test-wallet strings, the local fork address and RPC, and key words: none found.

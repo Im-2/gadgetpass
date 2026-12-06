@@ -25,8 +25,8 @@ export function AppHeader({ path, onRole }: { path: string; onRole: (r: Role) =>
           ))}
         </div>
         <div className="appbar__wallet">
-          <span className="net" title={CONFIG.ready ? `Chain ${CONFIG.chainId}` : ''}><i className={`dot dot--${CONFIG.ready ? 2 : 4}`} aria-hidden="true" />{CONFIG.ready ? CONFIG.networkName : 'No network'}</span>
-          {wallet ? (
+          <span className="net" title={CONFIG.ready ? `Chain ${CONFIG.chainId}` : ''}><i className={`dot dot--${CONFIG.ready ? 2 : 4}`} aria-hidden="true" />{CONFIG.ready ? CONFIG.networkName : 'Not live yet · demo only'}</span>
+          {!CONFIG.ready ? null : wallet ? (
             <>
               <span className="walletchip" data-testid="wallet">{wallet.icon && <img src={wallet.icon} alt="" />}{wallet.name} <code>{short(wallet.address)}</code></span>
               <button type="button" className="linkbtn" data-testid="disconnect" onClick={disconnect}>Disconnect</button>

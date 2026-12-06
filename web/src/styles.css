@@ -1150,3 +1150,5 @@ a {
 .hero__actions .pill { margin: 0; }
 .hero__copy { position: relative; z-index: 2; }
 .hero__actions { margin-top: 22px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

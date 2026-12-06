@@ -179,7 +179,7 @@ export function ShopNew() {
               <input value={fault} maxLength={120} onChange={(e) => setFault(e.target.value)} placeholder="For example: small scratch on the back" aria-label="Add a fault" />
               <button type="button" className="pill pill--small" onClick={() => { if (fault.trim() && t.faults.length < 12) { set('faults', [...t.faults, fault.trim()]); setFault(''); } }}>Add</button>
             </div>
-            <label className="field">Notes (optional)<textarea value={t.notes} maxLength={600} rows={3} onChange={(e) => set('notes', e.target.value)} /></label>
+            <label className="field">Notes (optional)<textarea value={t.notes} maxLength={600} rows={3} onChange={(e) => set('notes', e.target.value)} /><span className="hint">Anyone with the pass link can read this, and it is printed in the agreement. Don't put names, phone numbers or addresses here.</span></label>
             <label className="field">Photos (optional, up to 3)<input type="file" accept="image/*" multiple onChange={(e) => onPhotos(e.target.files)} /><span className="hint">Only a fingerprint of each photo is recorded. The photos are not uploaded anywhere, so the buyer will not see them yet.</span></label>
           </fieldset>
 
@@ -190,7 +190,7 @@ export function ShopNew() {
               <label className="field">Repairer must respond within (days)<input type="number" min={1} max={30} value={t.responseDays} onChange={(e) => set('responseDays', Number(e.target.value))} /></label>
               <label className="field">Repair must be done within (days)<input type="number" min={1} max={30} value={t.repairDays} onChange={(e) => set('repairDays', Number(e.target.value))} /></label>
               <label className="field">First-choice repairer wallet<input value={t.primaryRepairer} onChange={(e) => set('primaryRepairer', e.target.value.trim())} placeholder="0x…" /></label>
-              <label className="field">Name shown for them<input value={t.primaryLabel} maxLength={40} onChange={(e) => set('primaryLabel', e.target.value)} /></label>
+              <label className="field">Name shown for them<input value={t.primaryLabel} maxLength={40} onChange={(e) => set('primaryLabel', e.target.value)} /><span className="hint">A business name, not a person's name or phone number.</span></label>
               <label className="field">Back-up repairer wallet<input value={t.backupRepairer} onChange={(e) => set('backupRepairer', e.target.value.trim())} placeholder="0x…" /></label>
               <label className="field">Name shown for them<input value={t.backupLabel} maxLength={40} onChange={(e) => set('backupLabel', e.target.value)} /></label>
             </div>

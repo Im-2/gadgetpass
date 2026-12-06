@@ -51,13 +51,13 @@ export function Footer() {
           <li><a href="app.html#/">Open app</a></li>
         </ul>
         <div className="footer__mid">
-          <p className="footer__note">GadgetPass is in development. It runs on a private test copy of the network only: nothing here is real money.</p>
+          <p className="footer__note">GadgetPass is in development. The app is not live yet and works only in the demo: nothing here is real money.</p>
         </div>
-        <ul className="footer__links" aria-label="Legal">
-          <li><span className="soon" title="Coming soon">Docs</span></li>
-          <li><span className="soon" title="Coming soon">Contact</span></li>
-          <li><span className="soon" title="Coming soon">Privacy</span></li>
-          <li><span className="soon" title="Coming soon">Terms</span></li>
+        <ul className="footer__links" aria-label="More">
+          <li><a href="app.html#/docs">Docs</a></li>
+          <li><a href="app.html#/privacy">Privacy</a></li>
+          <li><a href="https://x.com/Nuelcrypt" target="_blank" rel="noopener noreferrer">X<span className="sr-only"> (opens in a new tab)</span></a></li>
+          <li><a href="https://github.com/Im-2/gadgetpass" target="_blank" rel="noopener noreferrer">GitHub<span className="sr-only"> (opens in a new tab)</span></a></li>
         </ul>
       </div>
     </footer>

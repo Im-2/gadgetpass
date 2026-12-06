@@ -7,7 +7,10 @@ import { Verify } from './pages/verify.tsx';
 import { ShopHome, ShopNew, ShopPass } from './pages/shop.tsx';
 import { BuyerHome, RepairerHome } from './pages/roles.tsx';
 import { PublicPass } from './pages/pass.tsx';
-import { RoleChoice } from './pages/start.tsx';
+import { RoleChoice, NotLive } from './pages/start.tsx';
+import { Docs } from './pages/docs.tsx';
+import { Privacy } from './pages/privacy.tsx';
+import { CONFIG } from '../config.ts';
 import { AppHeader, PublicHeader } from './shell.tsx';
 import { WalletProvider, useWallet } from './wallet.tsx';
 import { navigate, usePath } from './router.tsx';
@@ -27,9 +30,11 @@ function AppRoutes({ path }: { path: string }) {
   const home = { shop: '/shop', buyer: '/buyer', repairer: '/repairer' }[role];
   const onRole = (r: typeof role) => { setRole(r); navigate({ shop: '/shop', buyer: '/buyer', repairer: '/repairer' }[r]); };
   let page;
+  const live = CONFIG.ready;
   const m = path.match(/^\/shop\/pass\/(\d+)$/);
-  if (path === '/' && !hasChosenRole) return (<><PublicHeader /><main id="main" tabIndex={-1}><RoleChoice onPick={onRole} /></main></>);
-  if (path === '/') page = <Redirect to={home} />;
+  if (path === '/' && (!hasChosenRole || !live)) return (<><PublicHeader /><main id="main" tabIndex={-1}><RoleChoice onPick={onRole} /></main></>);
+  if (!live && path !== '/') page = <NotLive what={{ shop: 'Shop', buyer: 'Buyer', repairer: 'Repairer' }[role]} />;
+  else if (path === '/') page = live ? <Redirect to={home} /> : <RoleChoice onPick={onRole} />;
   else if (path === '/shop') page = <ShopHome />;
   else if (path === '/shop/new') page = <ShopNew />;
   else if (m) page = <ShopPass id={Number(m[1])} />;
@@ -48,13 +53,15 @@ function VerifyHeader() {
 function Root() {
   const path = usePath();
   useEffect(() => {
-    document.title = path.startsWith('/p/') ? 'Pass · GadgetPass' : path === '/verify' ? 'Verify a gadget · GadgetPass' : 'App · GadgetPass';
+    document.title = path.startsWith('/p/') ? 'Pass · GadgetPass' : path === '/verify' ? 'Verify a gadget · GadgetPass' : path === '/docs' ? 'Docs · GadgetPass' : path === '/privacy' ? 'Privacy · GadgetPass' : 'App · GadgetPass';
   }, [path]);
   const pm = path.match(/^\/p\/(\d+)$/);
   return (
     <WalletProvider>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
-      {pm ? (<><PublicHeader /><main id="main" tabIndex={-1}><PublicPass key={pm[1]} id={Number(pm[1])} /></main></>)
+      {path === '/docs' || path === '/privacy' ? (<><PublicHeader /><main id="main" tabIndex={-1}>{path === '/docs' ? <Docs /> : <Privacy />}</main></>)
+        : !CONFIG.ready && (pm || path === '/verify') ? (<><PublicHeader /><main id="main" tabIndex={-1}><NotLive what={pm ? 'Pass' : 'Check a pass'} /></main></>)
+        : pm ? (<><PublicHeader /><main id="main" tabIndex={-1}><PublicPass key={pm[1]} id={Number(pm[1])} /></main></>)
         : path === '/verify' ? (<><VerifyHeader /><main id="main" tabIndex={-1}><Verify /></main></>)
         : <AppRoutes path={path} />}
       <Footer />
