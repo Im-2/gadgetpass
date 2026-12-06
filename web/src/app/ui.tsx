@@ -53,7 +53,7 @@ export function Nav({ current }: { current?: 'verify' | 'shop' }) {
             <li><a href="/#how-it-works">How it works</a></li>
             <li><a href="/#gadgets">Gadgets</a></li>
             <li><a href="/#warranty">Warranty</a></li>
-            <li><a href="/shop" aria-current={current === 'shop' ? 'page' : undefined}>Shops</a></li>
+            <li><a href="/app/shop" aria-current={current === 'shop' ? 'page' : undefined}>Shops</a></li>
             <li><a href="/#faq">Support</a></li>
           </ul>
         </nav>
@@ -76,7 +76,7 @@ export function Footer() {
           <li><span className="soon" title="Coming soon">Contact</span></li>
         </ul>
         <div className="footer__mid">
-          <p className="footer__note">GadgetPass is in development. These screens are not connected to a network yet.</p>
+          <p className="footer__note">GadgetPass is in development. It runs on a private test copy of the network only: nothing here is real money.</p>
         </div>
         <ul className="footer__links" aria-label="Legal">
           <li><span className="soon" title="Coming soon">Privacy</span></li>

@@ -102,3 +102,7 @@ The Inter font in `web/src/assets/fonts/` is under the SIL Open Font License (`I
 ## License
 
 MIT, see `LICENSE`. The third-party libraries under `contracts/lib/` keep their own licenses.
+
+## Dashboard, QR, acceptance and agreement PDF (local fork only)
+
+Built and tested on a local fork of X Layer (no mainnet, no OKB). `scripts/local/deploy-local.ts` deploys the contract to an anvil fork and writes `web/src/deployments/local.json` (git-ignored). Pages: `/app` (shop, buyer, repairer), `/p/<id>` (public pass page, QR target), `/verify` (look up a pass, check an agreement PDF). Full terms travel compressed inside the pass link; their keccak-256 is the pass's existing `conditionHash`, so the contract is unchanged. `scripts/local/e2e.mjs` runs the whole flow in a browser (needs `playwright-core`). Claims, findings and transfers have no screens yet. Test wallets are throwaway and clearly marked as mock.

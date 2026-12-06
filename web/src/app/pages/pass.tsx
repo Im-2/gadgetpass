@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Hex } from 'viem';
+import { BadTerms, decodeTerms, depositUnits, termsHash, type Terms } from '../../terms/terms.ts';
+import { CONFIG } from '../../config.ts';
+import { PassState, acceptPass, findAcceptance, readPass, type PassView } from '../../chain/client.ts';
+import type { AgreementData } from '../../pdf/agreement.ts';
+import { Pill, Reveal } from '../ui.tsx';
+import { PassSheet, dayTime } from '../passview.tsx';
+import { connectBrowserWallet, short, testWallet, type Wallet } from '../wallet.tsx';
+
+type Load =
+  | { s: 'loading' }
+  | { s: 'error'; msg: string }
+  | { s: 'ok'; chain: PassView; terms: Terms | null; termsError: string | null; match: boolean; consistent: boolean };
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+export function PublicPass({ id }: { id: number }) {
+  const [load, setLoad] = useState<Load>({ s: 'loading' });
+  const [accepted, setAccepted] = useState<{ tx: Hex; owner: string; timestamp: number } | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [justAccepted, setJustAccepted] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!CONFIG.ready) return setLoad({ s: 'error', msg: 'No network is set up on this copy of the app.' });
+    try {
+      const chain = await readPass(id);
+      if (chain.state === PassState.None) return setLoad({ s: 'error', msg: `Pass ${id} does not exist on this network.` });
+      const frag = new URLSearchParams(location.hash.slice(1)).get('t');
+      let terms: Terms | null = null; let termsError: string | null = null;
+      if (!frag) termsError = 'This link does not carry the full terms.';
+      else { try { terms = await decodeTerms(frag); } catch (e) { termsError = e instanceof BadTerms ? e.message : 'The terms could not be read.'; } }
+      const match = !!terms && same(termsHash(terms), chain.conditionHash);
+      const consistent = !!terms && match && same(terms.shopWallet, chain.shop) && terms.warrantyDays === chain.warrantyDays && depositUnits(terms.depositUsdc) === chain.deposit &&
+        same(terms.primaryRepairer, chain.primaryRepairer) && same(terms.backupRepairer, chain.backupRepairer) && same(terms.contract, CONFIG.contract) && terms.chainId === CONFIG.chainId;
+      setLoad({ s: 'ok', chain, terms, termsError, match, consistent });
+      if (chain.accepted) setAccepted(await findAcceptance(id));
+    } catch (e) { setLoad({ s: 'error', msg: `Could not read from the network: ${(e as Error).message}` }); }
+  }, [id]);
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const buildData = (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>): AgreementData => ({
+    passId: id, terms: l.terms!, fingerprint: l.chain.conditionHash, chainId: CONFIG.ready ? CONFIG.chainId : 0, contract: CONFIG.ready ? CONFIG.contract : '', processor: l.chain.processor, circuitId: l.chain.circuitId,
+    shop: l.chain.shop, buyer: a.owner, startedAt: l.chain.startedAt, coverageEnd: l.chain.coverageEnd, agreedAt: a.timestamp, txHash: a.tx,
+    verifyUrl: `${location.origin}/verify?pass=${id}&fp=${l.chain.conditionHash}`,
+  });
+
+  const download = async (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>) => {
+    setPdfBusy(true);
+    try {
+      const { renderAgreement } = await import('../../pdf/render.ts');
+      const blob = await renderAgreement(buildData(l, a));
+      const url = URL.createObjectURL(blob);
+      const el = document.createElement('a'); el.href = url; el.download = `gadgetpass-agreement-${id}.pdf`; document.body.append(el); el.click(); el.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } finally { setPdfBusy(false); }
+  };
+
+  const accept = async (l: Extract<Load, { s: 'ok' }>) => {
+    if (!wallet) return;
+    setBusy(true); setErr('');
+    try {
+      await acceptPass(wallet.client, id);
+      const a = await findAcceptance(id);
+      if (!a) throw new Error('The acceptance was sent but could not be read back.');
+      const fresh = await readPass(id);
+      const link = location.href;
+      const m = JSON.parse(localStorage.getItem('gp.links') || '{}'); m[id] = link; localStorage.setItem('gp.links', JSON.stringify(m));
+      setAccepted(a); setJustAccepted(true);
+      const next = { ...l, chain: fresh };
+      setLoad(next);
+      await download(next, a);
+    } catch (e) { setErr(((e as { shortMessage?: string }).shortMessage ?? (e as Error).message) || 'Something went wrong.'); } finally { setBusy(false); }
+  };
+
+  if (load.s === 'loading') return <div className="wrap screen"><p className="muted" role="status">Reading pass {id} from the network…</p></div>;
+  if (load.s === 'error') return <div className="wrap screen"><div className="notice" role="alert">{load.msg}</div></div>;
+  const l = load;
+  const canAccept = l.chain.state === PassState.Pending && !l.chain.accepted && l.chain.funded && !!l.terms && l.consistent;
+
+  return (
+    <div className="wrap screen">
+      {l.termsError && (
+        <Reveal className="warn" index={0}><b>The full terms are missing.</b> {l.termsError} Only what the chain holds is shown below. Ask the shop for the original QR code or link before accepting.</Reveal>
+      )}
+      {l.terms && !l.match && (
+        <Reveal className="warn" index={0} ><b>Do not accept. These terms do not match the chain.</b> The terms in this link have been changed or belong to a different pass. The fingerprint the shop locked on the chain is different from the fingerprint of the terms shown here, so accepting is switched off.</Reveal>
+      )}
+      {l.terms && l.match && !l.consistent && (
+        <Reveal className="warn" index={0}><b>Do not accept.</b> The terms agree with their fingerprint but not with the pass on the chain (shop, deposit, length or repairers differ). Accepting is switched off.</Reveal>
+      )}
+      {l.terms && l.consistent && <Reveal className="notice" index={0}>The full terms in this link match the fingerprint locked on the chain. Nothing has been changed.</Reveal>}
+
+      {l.terms ? <PassSheet terms={l.terms} chain={l.chain} id={id} /> : <ChainOnly chain={l.chain} id={id} />}
+
+      <Reveal className="panel" index={1}>
+        {accepted ? (
+          <>
+            <h2 className="a-h">Agreement</h2>
+            {justAccepted && <p><b>Accepted.</b> Your agreement has been downloaded. If it did not start, use the button below.</p>}
+            <p>Accepted by wallet <code>{short(accepted.owner)}</code> on {dayTime(accepted.timestamp)}.</p>
+            <p className="muted">Acceptance transaction <code>{short(accepted.tx)}</code></p>
+            <div className="a-actions">
+              {l.terms && l.consistent && <button className="pill" type="button" disabled={pdfBusy} onClick={() => download(l, accepted)}>{pdfBusy ? 'Preparing…' : 'Download the agreement (PDF)'}</button>}
+              <a className="pill" href={`/verify?pass=${id}&fp=${l.chain.conditionHash}`}>Check this agreement</a>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="a-h">Accept and sign</h2>
+            <p>Accepting is recorded on the chain from your wallet. It starts the warranty. {canAccept ? '' : l.chain.funded ? '' : 'The shop has not locked the deposit yet.'}</p>
+            {!wallet ? (
+              <div className="a-actions">
+                {CONFIG.ready && CONFIG.isLocal && <button className="pill" type="button" data-testid="use-test-buyer" onClick={() => setWallet(testWallet('buyer'))}>Use the test buyer wallet (local copy, mock)</button>}
+                <button className="pill" type="button" onClick={async () => { try { setErr(''); setWallet(await connectBrowserWallet()); } catch (e) { setErr((e as Error).message); } }}>Connect a browser wallet</button>
+              </div>
+            ) : (
+              <>
+                <p className="muted">Connected: <code>{short(wallet.address)}</code> {wallet.kind === 'test' ? '(test wallet, mock)' : ''} <button className="linkbtn" type="button" onClick={() => setWallet(null)}>Change</button></p>
+                <div><Pill disabled={!canAccept || busy} onClick={() => accept(l)}>{busy ? 'Waiting for the network…' : 'Accept and sign'}</Pill></div>
+              </>
+            )}
+            {err && <div className="notice" role="alert">{err}</div>}
+          </>
+        )}
+      </Reveal>
+      <p className="muted a-fine">A record of the agreed terms. Not a legal warranty or insurance. Fingerprint <code>{short(l.chain.conditionHash)}</code>.</p>
+    </div>
+  );
+}
+
+function ChainOnly({ chain, id }: { chain: PassView; id: number }) {
+  return (
+    <section className="panel">
+      <p className="screen__eyebrow">Pass {id}</p>
+      <h2 className="a-h">What the chain holds</h2>
+      <dl className="pv__list">
+        <div className="pv__row"><dt>Shop wallet</dt><dd><code>{short(chain.shop)}</code></dd></div>
+        <div className="pv__row"><dt>Warranty length</dt><dd>{chain.warrantyDays} days</dd></div>
+        <div className="pv__row"><dt>Deposit</dt><dd>{(Number(chain.deposit) / 1e6).toString()} USDC</dd></div>
+        <div className="pv__row"><dt>Status</dt><dd>{chain.accepted ? 'Accepted' : 'Waiting for the buyer'}</dd></div>
+      </dl>
+    </section>
+  );
+}
