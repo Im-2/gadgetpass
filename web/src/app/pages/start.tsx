@@ -23,6 +23,13 @@ export function RoleChoice({ onPick }: { onPick: (r: Role) => void }) {
           </Reveal>
         ))}
       </div>
+      <Reveal index={6} className="start__check">
+        <div>
+          <h2>Just checking a gadget?</h2>
+          <p>Look up a pass or check that an agreement is genuine. No role needed.</p>
+        </div>
+        <Pill href="#/verify">Check a pass</Pill>
+      </Reveal>
     </div>
   );
 }

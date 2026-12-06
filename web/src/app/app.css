@@ -103,3 +103,6 @@ legend.a-h { padding: 0; margin-bottom: 4px; }
 .start__card p { margin: 0; color: var(--muted); }
 .appbar--min .appbar__inner { justify-content: space-between; }
 .appbar--min .appbar__out { margin-left: 0; font-size: 13px; color: var(--muted); }
+.start__check { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; background: var(--banner); border-radius: var(--radius); padding: 22px 24px; }
+.start__check h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: -0.01em; }
+.start__check p { margin: 0; color: var(--muted); }

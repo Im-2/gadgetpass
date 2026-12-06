@@ -33,7 +33,7 @@ export function AppHeader({ path, onRole }: { path: string; onRole: (r: Role) =>
       </div>
       <nav className="wrap appbar__nav" aria-label="App">
         {NAV[role].map((n) => <Link key={n.to} to={n.to} aria-current={path === n.to ? 'page' : undefined}>{n.label}</Link>)}
-        <a href="#/verify" className="appbar__out">Verify a gadget</a>
+        <a href="#/verify" className="appbar__out">Check a pass</a>
       </nav>
       {error && <div className="wrap"><div className="notice" role="alert">{error}</div></div>}
     </header>

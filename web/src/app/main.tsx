@@ -2,7 +2,7 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import './app.css';
-import { Footer, Nav } from './ui.tsx';
+import { Footer } from './ui.tsx';
 import { Verify } from './pages/verify.tsx';
 import { ShopHome, ShopNew, ShopPass } from './pages/shop.tsx';
 import { BuyerHome, RepairerHome } from './pages/roles.tsx';
@@ -39,6 +39,12 @@ function AppRoutes({ path }: { path: string }) {
   return (<><AppHeader path={path} onRole={onRole} /><main id="main" tabIndex={-1}>{page}</main></>);
 }
 
+/** The verify page works without a role: show the app header if one is chosen, otherwise the plain header. */
+function VerifyHeader() {
+  const { hasChosenRole, setRole } = useWallet();
+  return hasChosenRole ? <AppHeader path="/verify" onRole={(r) => { setRole(r); navigate({ shop: '/shop', buyer: '/buyer', repairer: '/repairer' }[r]); }} /> : <PublicHeader />;
+}
+
 function Root() {
   const path = usePath();
   useEffect(() => {
@@ -49,7 +55,7 @@ function Root() {
     <WalletProvider>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       {pm ? (<><PublicHeader /><main id="main" tabIndex={-1}><PublicPass key={pm[1]} id={Number(pm[1])} /></main></>)
-        : path === '/verify' ? (<><Nav current="verify" /><main id="main" tabIndex={-1}><Verify /></main></>)
+        : path === '/verify' ? (<><VerifyHeader /><main id="main" tabIndex={-1}><Verify /></main></>)
         : <AppRoutes path={path} />}
       <Footer />
     </WalletProvider>

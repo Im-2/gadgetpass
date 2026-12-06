@@ -1148,3 +1148,5 @@ a {
 }
 @media (prefers-reduced-motion: reduce) { .nav__menu, .nav__toggle span { transition: none; } }
 .hero__actions .pill { margin: 0; }
+.hero__copy { position: relative; z-index: 2; }
+.hero__actions { margin-top: 22px; }
