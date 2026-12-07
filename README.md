@@ -28,7 +28,7 @@ Privacy: only addresses, hashes and small numbers go on-chain. No names, phone n
 | Landing page (`web/`) | Built, runs locally. **Not deployed.** The photos are not in this repo (see below). |
 | App screens (`web/`, `/verify`, `/shop`) | Shells only. **Not connected to any network.** |
 | Dashboard, shop registration, QR code, buyer acceptance, signed-agreement PDF | **Not built yet.** |
-| Claim filing and repairer screens | **Not built yet.** |
+| Claim, inspection, ruling, payout, no-response and resale screens | Built and run end to end on the local fork only (`scripts/local/demo-e2e.mjs`). Not used with real wallets. |
 | Public record page on DeWEB | **Not built yet.** |
 
 ## Addresses
@@ -105,4 +105,4 @@ MIT, see `LICENSE`. The third-party libraries under `contracts/lib/` keep their 
 
 ## Dashboard, QR, acceptance and agreement PDF (local fork only)
 
-Built and tested on a local fork of X Layer (no mainnet, no OKB). `scripts/local/deploy-local.ts` deploys the contract to an anvil fork and writes `web/src/deployments/local.json` (git-ignored). Pages (hash routes of `app.html`, so the site is fully static): `#/shop`, `#/buyer`, `#/repairer`, `#/p/<id>` (public pass page, QR target), `#/verify` (look up a pass, check an agreement PDF). See `docs/deweb-static.md`. Docs and Privacy pages: `#/docs`, `#/privacy`. Status of every part: `STATUS.md`. Public mirror (app pages say "not live yet"): https://gadgetpass.vercel.app. Full terms travel compressed inside the pass link; their keccak-256 is the pass's existing `conditionHash`, so the contract is unchanged. `scripts/local/e2e.mjs` runs the whole flow in a browser (needs `playwright-core`). Claims, findings and transfers have no screens yet. Test wallets are throwaway and clearly marked as mock.
+Built and tested on a local fork of X Layer (no mainnet, no OKB). `scripts/local/deploy-local.ts` deploys the contract to an anvil fork and writes `web/src/deployments/local.json` (git-ignored). Pages (hash routes of `app.html`, so the site is fully static): `#/shop`, `#/buyer`, `#/repairer`, `#/p/<id>` (public pass page, QR target), `#/verify` (look up a pass, check an agreement PDF). See `docs/deweb-static.md`. Docs and Privacy pages: `#/docs`, `#/privacy`. Status of every part: `STATUS.md`. Public mirror (app pages say "not live yet"): https://gadgetpass.vercel.app. Full terms travel compressed inside the pass link; their keccak-256 is the pass's existing `conditionHash`, so the contract is unchanged. `scripts/local/e2e.mjs` runs the whole flow in a browser (needs `playwright-core`). The pass page (`#/p/<id>`) now also carries the claim, inspection, ruling, payout, no-response, resale and shop-record screens. `scripts/local/demo-e2e.mjs` runs sale, fault, claim, inspection, ruling and payout, a Not covered case with a resale, and a no-response case, moving the fork's clock with anvil. Test wallets are throwaway and clearly marked as mock.

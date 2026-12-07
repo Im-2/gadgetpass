@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "note": "The one reason-code table. Solidity (ReasonCodes in GadgetPass.sol), the Foundry tests, circuit/src/exclusions.ts V2_CODES and the app all use these numbers. Code 4 is set by the contract; the circuit never returns it. Code 5 is unused.",
+  "codes": {
+    "covered": 0,
+    "openedElsewhere": 1,
+    "faultTypeNotCovered": 2,
+    "liquid": 3,
+    "expired": 4,
+    "physicalDamage": 6,
+    "preExisting": 7
+  },
+  "labels": {
+    "0": "Covered",
+    "1": "Opened or repaired elsewhere",
+    "2": "Fault type not covered",
+    "3": "Liquid damage",
+    "4": "Warranty expired when the claim was filed",
+    "6": "New physical damage",
+    "7": "Fault already listed at sale"
+  }
+}

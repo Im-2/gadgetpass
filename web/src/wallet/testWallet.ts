@@ -10,6 +10,7 @@ export const TEST_WALLETS = [
   { id: 'buyer', label: 'Buyer', index: 2 },
   { id: 'repairer', label: 'Repairer (first choice)', index: 3 },
   { id: 'repairer2', label: 'Repairer (back-up)', index: 4 },
+  { id: 'buyer2', label: 'New owner (resale)', index: 5 },
 ] as const;
 export type TestWalletId = (typeof TEST_WALLETS)[number]['id'];
 

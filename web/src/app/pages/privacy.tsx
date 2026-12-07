@@ -36,7 +36,9 @@ const sections: Section[] = [
           <li>the deposit amount, the warranty length and the response and repair periods;</li>
           <li>the state of the pass, its dates and any payout;</li>
           <li>fingerprints (hashes) of the serial number plus a secret, of the full terms, and of a claim's description, photos and the repairer's report;</li>
-          <li>the type of fault claimed, and the ruling with its reason code.</li>
+          <li>the type of fault claimed, and the ruling with its reason code;</li>
+          <li>the repairer's five answers (type of fault found, liquid damage, new physical damage, opened elsewhere, already listed at sale), which are in the transaction that carried the ruling so that anyone can re-run the rule;</li>
+          <li>every owner's wallet address, if the pass is handed on, and when.</li>
         </ul>
         <p>A wallet address is not a name, but it can often be linked to a person, and every pass it was used on is visible. Use a wallet you are comfortable having linked to your purchase.</p>
         <p>The chain cannot be edited or erased by anyone, GadgetPass included. We cannot remove a record on request.</p>
@@ -52,6 +54,7 @@ const sections: Section[] = [
           <li>Names, phone numbers, email and postal addresses. The app has no field for them.</li>
           <li>The full serial number or IMEI. Only a fingerprint made from it and a secret is recorded, and only its last four characters appear in the terms.</li>
           <li>Photos. They are fingerprinted in your browser and the files are not uploaded anywhere.</li>
+          <li>The written description of a claim. It stays on the owner's device; only a fingerprint of it is recorded.</li>
           <li>The price, the shop's name, the notes and the repairers' names. These are in the terms, which sit outside the chain (see the next section). The chain holds only a fingerprint of the terms.</li>
         </ul>
         <p>The shop name, the notes and the repairer labels are free text. The app cannot stop a person typing a name or a phone number into them. If someone does, it ends up in the pass link and the PDF, not on the chain. The shop form says not to, and it warns, and asks the shop to confirm or edit, when a shop name, note, listed fault or repairer name looks like a phone number (7 or more digits) or an email address. That check is only a hint: it cannot recognise a name or a street address, and the shop can choose to keep the text.</p>

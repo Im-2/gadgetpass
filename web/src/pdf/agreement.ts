@@ -3,6 +3,7 @@
 // with the text that is actually in the file. No browser-only imports here, so it runs under `node --test`.
 import { CHECKLISTS, CLAIM_STEPS, COVERED_FAULTS, EXCLUSIONS, STATE_LABEL, faultsAtSale, termsHash, base64url, parseCanonical, depositUnits, formatUsdc, type Terms } from '../terms/terms.ts';
 import type { Hex } from 'viem';
+import { claimOneLine, type ClaimLike } from '../claims/words.ts';
 
 export interface AgreementData {
   passId: number;
@@ -19,6 +20,8 @@ export interface AgreementData {
   agreedAt: number; // unix seconds, block time of the acceptance
   txHash: Hex;
   verifyUrl: string;
+  /** Present when this copy is for a new owner who received the pass by resale. `agreedAt` and `txHash` are then the hand-over's. */
+  resale?: { from: string; history: ClaimLike[] };
 }
 
 export type Style = 'brand' | 'title' | 'sub' | 'h2' | 'body' | 'small' | 'mono' | 'foot';
@@ -73,14 +76,21 @@ export function buildAgreement(d: AgreementData): Op[] {
   const bullets = (items: string[], w = 82) => items.forEach((i) => ops.push({ k: 'bullet', lines: wrap(i, w) }));
 
   ops.push({ k: 'text', style: 'brand', s: 'GADGETPASS' });
-  ops.push({ k: 'text', style: 'title', s: 'Agreement of terms' });
+  ops.push({ k: 'text', style: 'title', s: d.resale ? 'Agreement of terms (passed on to a new owner)' : 'Agreement of terms' });
   ops.push({ k: 'text', style: 'sub', s: ascii(`Pass number ${d.passId}`) });
-  ops.push({ k: 'text', style: 'small', s: ascii(`Agreed on ${utc(d.agreedAt)}`) });
+  ops.push({ k: 'text', style: 'small', s: ascii(`${d.resale ? 'Passed on' : 'Agreed'} on ${utc(d.agreedAt)}`) });
 
   section('Parties');
   kv('Shop', t.shopName || 'Not given');
   kv("Shop's digital ID", d.shop);
-  kv("Buyer's digital ID", d.buyer);
+  kv(d.resale ? "New owner's digital ID" : "Buyer's digital ID", d.buyer);
+  if (d.resale) {
+    kv('Passed on by', d.resale.from);
+    ops.push({ k: 'text', style: 'h2', s: 'History of this pass before the hand-over' });
+    if (d.resale.history.length) d.resale.history.forEach((c) => wrap(claimOneLine(c), 88).forEach((l) => ops.push({ k: 'text', style: 'body', s: l })));
+    else ops.push({ k: 'text', style: 'body', s: 'No claims had been filed.' });
+    ops.push({ k: 'text', style: 'body', s: 'The remaining warranty goes with the pass. The warranty does not restart.' });
+  }
 
   section('Gadget');
   kv('Type', t.type.charAt(0).toUpperCase() + t.type.slice(1));
@@ -127,7 +137,7 @@ export function buildAgreement(d: AgreementData): Op[] {
   kv('Network', CHAIN_NAME(d.chainId));
   kv('Rule (processor)', d.processor, 44);
   kv('Rule (circuit ID)', String(d.circuitId));
-  kv('Acceptance transaction', d.txHash, 36);
+  kv(d.resale ? 'Hand-over transaction' : 'Acceptance transaction', d.txHash, 36);
   ops.push({ k: 'text', style: 'small', s: 'Check this agreement on the verify page:' });
   ops.push({ k: 'text', style: 'mono', s: d.verifyUrl.length > 78 ? d.verifyUrl.slice(0, 78) : d.verifyUrl });
   ops.push({ k: 'qr', url: d.verifyUrl });
@@ -180,6 +190,10 @@ export interface ChainReader {
   getPass(passId: number): Promise<ChainPass>;
   /** The acceptance in this transaction: which pass, who accepted, when (block time). Null if the tx is not an acceptance by this contract. */
   getAcceptance(tx: Hex): Promise<{ passId: number; owner: string; timestamp: number } | null>;
+  /** The hand-over to a new owner in this transaction: which pass, from whom, to whom, when. Null if the tx is not one by this contract. */
+  getTransfer(tx: Hex): Promise<{ passId: number; from: string; to: string; timestamp: number } | null>;
+  /** Every claim on the pass, oldest first. */
+  getClaims(passId: number): Promise<ClaimLike[]>;
   verifyUrl(passId: number, fingerprint: Hex): string;
 }
 
@@ -219,13 +233,17 @@ export async function verifyAgreement(bytes: Uint8Array, chain: ChainReader): Pr
   pass('The terms agree with the pass record');
 
   const acc = await chain.getAcceptance(k.tx);
-  if (!acc || acc.passId !== k.pass) return fail('The acceptance record is for this pass', 'That record is not an acceptance of this pass.');
-  pass('The acceptance record is for this pass', k.tx);
+  const tr = acc ? null : await chain.getTransfer(k.tx);
+  if (acc ? acc.passId !== k.pass : !tr || tr.passId !== k.pass) return fail('The acceptance or hand-over record is for this pass', 'That record does not belong to this pass.');
+  pass('The acceptance or hand-over record is for this pass', k.tx);
+  // Claims filed by the time of a hand-over are all finished by then (a hand-over cannot happen during a claim), so their text cannot change later.
+  const history = tr ? (await chain.getClaims(k.pass)).filter((c) => c.filedAt <= tr.timestamp) : [];
 
   const data: AgreementData = {
     passId: k.pass, terms, fingerprint, chainId: chain.chainId, contract: chain.contract, processor: cp.processor, circuitId: cp.circuitId,
-    shop: cp.shop, buyer: acc.owner, startedAt: cp.startedAt, coverageEnd: cp.coverageEnd, agreedAt: acc.timestamp, txHash: k.tx,
+    shop: cp.shop, buyer: acc ? acc.owner : tr!.to, startedAt: cp.startedAt, coverageEnd: cp.coverageEnd, agreedAt: acc ? acc.timestamp : tr!.timestamp, txHash: k.tx,
     verifyUrl: chain.verifyUrl(k.pass, fingerprint),
+    ...(tr ? { resale: { from: tr.from, history } } : {}),
   };
   const expected = strings(buildAgreement(data));
   const actual = pdfStrings(bytes);

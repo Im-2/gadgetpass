@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CHECKLISTS, CURRENCIES, GADGET_TYPES, STATE_LABEL, encodeTerms, depositUnits, type GadgetType, type ItemState, type Terms } from '../../terms/terms.ts';
 import { CONFIG, LOCAL_FORK } from '../../config.ts';
 import { PassState, createAndFund, shopSummary, type ShopSummary } from '../../chain/client.ts';
+import { shopRecord } from '../../chain/claims.ts';
+import type { ShopRecord } from '../../claims/words.ts';
+import { ShopRecordPanel, useClaimInfo } from '../claims.tsx';
 import { friendlyError } from '../../wallet/errors.ts';
 import { NeedWallet } from '../NeedWallet.tsx';
 import { qrSvg } from '../../qr.ts';
@@ -25,11 +28,14 @@ export const savedLink = (id: number): string | undefined => JSON.parse(store.ge
 export function ShopHome() {
   const { wallet } = useWallet();
   const [s, setS] = useState<ShopSummary | null>(null);
+  const [rec, setRec] = useState<ShopRecord | null>(null);
   const [err, setErr] = useState('');
+  const info = useClaimInfo(s?.passes ?? null, wallet?.address);
   useEffect(() => {
     if (!wallet || !CONFIG.ready) return;
-    setS(null);
+    setS(null); setRec(null);
     shopSummary(wallet.address).then(setS).catch((e) => setErr(String(e.message ?? e)));
+    shopRecord(wallet.address).then(setRec).catch(() => {});
   }, [wallet?.address]);
   const open = s?.passes.filter((p) => p.state === PassState.ClaimOpen) ?? [];
   return (
@@ -39,21 +45,11 @@ export function ShopHome() {
       <Reveal index={2}><div><Pill href="#/shop/new">Register a gadget</Pill></div></Reveal>
       {err && <div className="notice" role="alert">Could not read from the network: {err}</div>}
       {!wallet && <NeedWallet why="Your passes are found by your wallet. Connect it to see them." />}
-      <Reveal index={3} className="panel">
-        <h2 className="a-h">Your record</h2>
-        <p className="muted">Plain counts, read from the permanent record. There is no score formula yet.</p>
-        <dl className="counts">
-          <div><dt>Gadgets sold with a pass</dt><dd>{s?.sold ?? '–'}</dd></div>
-          <div><dt>Claims filed</dt><dd>{s?.claims ?? '–'}</dd></div>
-          <div><dt>Claims open now</dt><dd>{s ? open.length : '–'}</dd></div>
-          <div><dt>Claims paid out</dt><dd>{s?.paidOut ?? '–'}</dd></div>
-          <div><dt>Claims nobody assessed</dt><dd>{s?.unassessed ?? '–'}</dd></div>
-        </dl>
-      </Reveal>
+      <Reveal index={3}><ShopRecordPanel record={rec} shop={wallet?.address ?? ''} /></Reveal>
       <Reveal index={4} className="panel">
         <h2 className="a-h">Open claims</h2>
         {open.length === 0 ? <p className="muted">No open claims.</p> : (
-          <ul className="a-list">{open.map((p) => <li key={p.id}><b>Pass {p.id}</b> <span className="muted">claim open. Handling claims in the app comes next; it is not built yet.</span></li>)}</ul>
+          <ul className="a-list">{open.map((p) => <li key={p.id} data-testid={`open-claim-${p.id}`}><a href={savedLink(p.id) ?? `#/p/${p.id}`}><b>Pass {p.id}</b></a> <span>{info[p.id]?.headline ?? 'A claim is open'}</span></li>)}</ul>
         )}
       </Reveal>
       <Reveal index={5} className="panel">
@@ -64,6 +60,7 @@ export function ShopHome() {
               <li key={p.id}>
                 <Link to={`/shop/pass/${p.id}`}><b>Pass {p.id}</b></Link>
                 <span>{STATE_TEXT[p.state]}</span>
+                {info[p.id] && <span>{info[p.id]!.headline}</span>}
                 <span className="muted">{p.startedAt ? `warranty until ${day(p.coverageEnd - 1)}` : 'not accepted yet'}</span>
               </li>
             ))}

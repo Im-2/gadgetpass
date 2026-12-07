@@ -7,7 +7,9 @@ import { useWallet } from './wallet.tsx';
 const TEST = [
   { id: 'shop', label: 'Shop' },
   { id: 'buyer', label: 'Buyer' },
-  { id: 'repairer', label: 'Repairer' },
+  { id: 'repairer', label: 'Repairer (first choice)' },
+  { id: 'repairer2', label: 'Repairer (back-up)' },
+  { id: 'buyer2', label: 'New owner (resale)' },
 ];
 
 /** One dialog listing every wallet this browser has (EIP-6963), plus the local test wallets in the fork build only. */

@@ -15,7 +15,7 @@ const CIRCUIT_ID = 26;
 
 // Deterministic TEST keys for the local fork only (hash of a fixed label). They have no value on any real network.
 // Index 0 deploys; 1 = shop, 2 = buyer, 3 = primary repairer, 4 = backup repairer. web/src/localWallets.ts derives the same keys.
-const KEYS: Hex[] = [0, 1, 2, 3, 4].map((i) => keccak256(toHex(`gadgetpass-local-test-wallet-${i}`)));
+const KEYS: Hex[] = [0, 1, 2, 3, 4, 5].map((i) => keccak256(toHex(`gadgetpass-local-test-wallet-${i}`)));
 
 const chain = { id: 196, name: 'X Layer (local fork)', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: { default: { http: [RPC] } } } as const;
 const pub = createPublicClient({ chain, transport: http(RPC) });

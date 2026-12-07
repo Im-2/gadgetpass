@@ -1,6 +1,6 @@
 # GadgetPass status
 
-Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-06 (second update: claims on the Docs and Privacy pages checked against the code, free-text guard added).
+Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-07 (third update: claim, inspection, ruling, payout, no-response, resale and shop-record screens, fork only).
 
 States: **Done and tested** · **Built, not tested** · **Mocked or placeholder** · **Not started**.
 "Fork" means a private copy of X Layer run with anvil on one computer. No mainnet transaction has been made for GadgetPass itself.
@@ -16,7 +16,7 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | Repair confirmation, payout to owner (`settle`), unassessed claim | Done and tested | Foundry tests |
 | Deposit withdrawal after warranty end + 30 days | Done and tested | Foundry tests |
 | Resale (offer and accept transfer, history kept) | Done and tested | Foundry tests |
-| Shop score / counts | Built, not tested | Counts come from events and are shown in the shop dashboard; only the e2e flow touches them |
+| Shop score / counts | Done and tested | Plain counts from events: sold, claims, covered, not covered, no response. Compared with a direct read of the logs; checked to move by one after each step in the demo run |
 | Deployment on X Layer mainnet | Not started | Not deployed. Only deployed to the local fork |
 | Audit | Not started | Not audited |
 
@@ -46,9 +46,16 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | **Shop:** register gadget, deposit, QR code, dashboard, pass page | Done and tested | Fork build, browser script with test wallets (mock). Not with a real wallet |
 | **Buyer:** open pass from QR, read terms, accept, download signed PDF | Done and tested | Fork build, browser script with test wallets (mock) |
 | Public pass page (QR target) readable without a wallet | Done and tested | Fork build, browser script |
-| **Repairer:** list of passes I am named on | Built, not tested | Seen in screenshots; not covered by a script on its own |
-| **Repairer:** file claim, report finding, confirm repair, payout screens | Not started | Contract can do it; no screens |
-| Resale / transfer screens | Not started | Contract can do it; no screens |
+| **Buyer:** Report a fault (only while Active and inside the warranty), status with deadline | Done and tested | Demo run on the fork (`scripts/local/demo-e2e.mjs`), test wallets, desktop and phone width |
+| **Repairer:** inbox of claims assigned to them (first choice and back-up), inspection form with the five questions | Done and tested | Demo run, test wallets. The faults listed at sale show only when the repairer has the pass link (they can paste it) |
+| **Ruling:** Covered / Not covered with the plain reason, visible to anyone, "Check this ruling" re-runs the circuit | Done and tested | Demo run, covered and not-covered cases, no wallet needed to see it |
+| **Payout:** covered claim paid to the owner after the repair deadline; Not covered closes the claim, deposit stays set aside | Done and tested | Demo run, USDC balance checked |
+| **Confirm repair** (owner or repairer) | Built, not tested | Button exists; the demo does not press it |
+| **No response:** record "nobody responded", explanation, report again; shop takes the deposit back 30 days after the warranty ends | Done and tested | Demo run with the fork's clock moved forward. The buyer is NOT paid in this case (contract design, see Limits) |
+| **Resale:** owner offers the pass, new owner sees history and remaining warranty, accepts, gets own agreement copy | Done and tested | Demo run; the new owner's PDF verified on the verify page |
+| New-owner agreement PDF (names the hand-over and the history) | Done and tested | Unit tests (including tampering) and the demo run |
+| Cancel a pending pass (shop) | Not started | Contract can do it; no screen |
+| Real wallets and a real phone for any of these screens | Not started | Only test wallets |
 | **Verify:** look up a pass, check agreement PDF, fingerprint check | Done and tested | Fork build: genuine PDF passes, tampered PDF fails, wrong fingerprint fails |
 | Docs page | Done and tested | Browser script (links, contents, widths). Statements about verify, PDF, serial secret checked against the code on 2026-12-06. Wording is mine and not reviewed by anyone else |
 | Privacy page | Done and tested | Same, plus cookies and network requests checked on the live site. Not reviewed by a lawyer |
@@ -81,7 +88,7 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | Cost estimate for DeWEB container and upload | Done and tested | Container price read from the chain (0.08 OKB); upload part is an estimate |
 | Publish to DeWEB | Not started | No OKB spent |
 | TapeSend entries | Not started | Dropped (see `docs/tapeout-notes.md`) |
-| Vercel mirror (gadgetpass.vercel.app) | Done and tested | Deployed 2026-12-06 from the public build; browser script against the live address, desktop and phone. Free (Hobby) plan, no add-ons. Shows "not live yet" on app pages |
+| Vercel mirror (gadgetpass.vercel.app) | Done and tested | Deployed 2026-12-06, redeployed 2026-12-07 with updated Docs and Privacy text from the public build; browser script against the live address, desktop and phone. Free (Hobby) plan, no add-ons. Shows "not live yet" on app pages |
 
 ## Mainnet steps (build order 8, section 10)
 

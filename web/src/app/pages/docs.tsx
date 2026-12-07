@@ -57,6 +57,9 @@ const sections: Section[] = [
           <li><b>Accept.</b> If you agree, connect your wallet and accept. You do not pay anything into the deposit. Accepting records your wallet as the owner.</li>
           <li><b>Keep the PDF.</b> After accepting you can download a signed agreement as a PDF. Keep it with the receipt. It lets anyone check later that the terms are the ones that were accepted.</li>
         </ol>
+        <p><b>If something goes wrong.</b> Open the pass page, connect your wallet and use <b>Report a fault</b>. It only works while the warranty is running and no other claim is open. The page then shows who has to answer and by when. A ruling of Covered gives the shop a set time to repair the gadget; if the repair is not confirmed by then, anyone can send the payment and the deposit goes to the owner. A ruling of Not covered closes the claim and says why.</p>
+        <p><b>If nobody answers.</b> After twice the response time, anyone can record that nobody responded. The claim closes with no ruling, the warranty keeps running so you can report again, and the deposit stays set aside until 30 days after the warranty ends. <b>The buyer is not paid in this case</b>: only a Covered ruling pays the deposit out.</p>
+        <p><b>Selling the gadget on.</b> The owner can hand the pass to a new owner. The remaining warranty goes with it. The new owner sees the claims history and the earlier owners before accepting, and gets their own signed agreement copy that names the hand-over.</p>
         <p>Use the same pass link or QR to come back to the page. The app also remembers the links of passes you accepted on that browser, but only on that browser. The PDF is your copy.</p>
       </>
     ),
@@ -76,7 +79,7 @@ const sections: Section[] = [
         </ul>
         <p>The first-choice repairer can report at any time during the response period. The back-up can report once that period is over, and both have until twice the response period has passed. If neither reports, anyone can mark the claim unassessed. Your report is signed by your wallet and the rule answers right away.</p>
         <p>Once a claim is Covered, you or the buyer can confirm the repair is done before the repair deadline.</p>
-        <p><b>Not built yet.</b> The screens for filing a claim and reporting a finding do not exist. The contract can already do both, and it is tested that way, but today the only repairer screen is the list of passes you are named on.</p>
+        <p>In the app, open Repairer. Passes with a claim waiting for you are marked <b>Needs you</b>. Open one and answer five plain questions. To see the faults the shop listed at the sale, open the pass with its link (the QR code); otherwise the form asks you to paste the link. Your answers are sent from your wallet, and anyone can later see them next to the ruling, with a button to run the rule again on the same answers and check the result.</p>
       </>
     ),
   },
@@ -133,6 +136,7 @@ const sections: Section[] = [
               <li>The state of the pass and its dates.</li>
               <li>Fingerprints: of the serial number plus a secret, of the full terms, of a claim description and photos, and of a repairer's report.</li>
               <li>A claim's fault type, and the ruling with its reason code.</li>
+              <li>The repairer's five answers, and every owner of the pass if it is handed on.</li>
               <li>Money moving in and out of the deposit.</li>
             </ul>
           </div>
@@ -189,7 +193,9 @@ const sections: Section[] = [
     body: (
       <ul>
         <li><b>The app is not live yet.</b> The contract is not deployed to mainnet, so on this public copy the app pages only explain this. The full flow has only been run on a private test copy of the network.</li>
-        <li>Filing a claim, reporting a finding, confirming a repair and transferring a gadget to a new owner exist in the contract and its tests, but the app has no screens for them yet.</li>
+        <li>The screens for claims, findings, repairs, payouts, no-response and resale are built and have been run end to end only on a private test copy of the network, with simulated wallets and a fast-forwarded clock. They have not been used with real wallets or on the main network.</li>
+        <li>If neither repairer responds, the buyer is not paid and the deposit goes back to the shop 30 days after the warranty ends. The contract works this way today.</li>
+        <li>A repairer sees the faults listed at the sale only if they have the pass link. A claim's written description stays on the owner's device, so the owner has to show or tell the repairer.</li>
         <li>Photos are not uploaded, so a buyer cannot see them. Only their fingerprints are kept.</li>
         <li>The serial-number fingerprint cannot be checked yet, and the secret it needs is kept only in the shop's browser and is not shown or backed up.</li>
         <li>The pass link carries the terms. If the link is lost and the PDF is lost, the terms cannot be shown again. The chain holds only the fingerprint.</li>

@@ -161,3 +161,25 @@ legend.a-h { padding: 0; margin-bottom: 4px; }
 .prose__toc li { break-inside: avoid; padding: 3px 0; }
 .prose__table + p, .prose__table + h3 { margin-top: 18px; }
 .hint--warn { color: #8a2a12; font-weight: 600; }
+
+/* claims, inspection, resale */
+.claims { display: grid; gap: 16px; }
+.claim { background: var(--white); border: 1px solid var(--line); border-left-width: 5px; border-radius: var(--radius); padding: 18px 20px; display: grid; gap: 8px; }
+.claim--wait { border-left-color: #d9a400; } .claim--good { border-left-color: #2e9e5b; } .claim--closed { border-left-color: #8a8a8a; } .claim--warn { border-left-color: #d9731a; }
+.claim h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.claim p { margin: 0; }
+.claim h4, .decision h4 { margin: 10px 0 4px; font-size: 14px; }
+.claim__act { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; display: grid; gap: 10px; }
+.decision { background: var(--card); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; }
+.q { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.q legend { font-weight: 600; font-size: 15px; padding: 0; }
+.listed { background: var(--card); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.warn-inline { color: #8a2a12; font-size: 13.5px; margin: 4px 0; }
+.notice--ok { background: #e8f5ec; color: #1c5a33; border-color: #bfe0c8; }
+
+/* narrow screens: long words, addresses and hashes must wrap, never push the page sideways */
+.claim, .decision, .listed, .panel, .pv, .notice, .warn, .a-checklist li, .pv__row dd { overflow-wrap: anywhere; min-width: 0; }
+.field select, .field input, .field textarea { max-width: 100%; box-sizing: border-box; min-width: 0; }
+.a-add { flex-wrap: wrap; }
+.a-add input { flex: 1 1 180px; min-width: 0; }
+.seg { max-width: 100%; }

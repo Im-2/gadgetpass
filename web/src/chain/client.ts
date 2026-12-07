@@ -8,6 +8,7 @@ import { depositUnits, termsHash, type Terms, type GadgetType } from '../terms/t
 import type { ChainPass, ChainReader } from '../pdf/agreement.ts';
 
 const abi = abiJson as unknown as Abi;
+export const gpAbi = abi;
 const ERC20 = parseAbi(['function approve(address,uint256) returns (bool)', 'function allowance(address,address) view returns (uint256)', 'function balanceOf(address) view returns (uint256)']);
 
 export type Role = 'shop' | 'buyer' | 'repairer';
@@ -33,7 +34,7 @@ const c = () => {
 
 export enum PassState { None, Pending, Active, ClaimOpen, Closed }
 export interface PassView extends ChainPass {
-  id: number; state: PassState; accepted: boolean; funded: boolean; category: number; conditionHash: Hex; serialCommitment: Hex; claimCount: number;
+  id: number; state: PassState; accepted: boolean; funded: boolean; category: number; conditionHash: Hex; serialCommitment: Hex; claimCount: number; pendingOwner: string;
 }
 
 export async function readPass(id: number): Promise<PassView> {
@@ -44,7 +45,7 @@ export async function readPass(id: number): Promise<PassView> {
     shop: p.shop as string, owner: p.owner as string, conditionHash: p.conditionHash as Hex, serialCommitment: p.serialCommitment as Hex, deposit: p.deposit as bigint,
     startedAt: Number(p.startedAt), warrantyDays: Number(p.warrantyDays), primaryRepairer: p.primaryRepairer as string, backupRepairer: p.backupRepairer as string,
     processor: p.processor as string, circuitId: Number(p.circuitId), responsePeriod: Number(p.responsePeriod), repairPeriod: Number(p.repairPeriod),
-    coverageEnd: Number(end), claimCount: Number(p.claimCount),
+    coverageEnd: Number(end), claimCount: Number(p.claimCount), pendingOwner: p.pendingOwner as string,
   };
 }
 
@@ -73,9 +74,22 @@ export const chainReader = (): ChainReader => ({
     const b = await publicClient().getBlock({ blockNumber: r.blockNumber });
     return { passId: Number(BigInt(log.topics[1]!)), owner: getAddress('0x' + log.topics[2]!.slice(26)), timestamp: Number(b.timestamp) };
   },
+  getTransfer: async (tx) => {
+    const r = await publicClient().getTransactionReceipt({ hash: tx }).catch(() => null);
+    if (!r || r.status !== 'success') return null;
+    const log = r.logs.find((l) => l.address.toLowerCase() === c().contract.toLowerCase() && l.topics[0] === TRANSFER_TOPIC);
+    if (!log) return null;
+    const b = await publicClient().getBlock({ blockNumber: r.blockNumber });
+    return { passId: Number(BigInt(log.topics[1]!)), from: getAddress('0x' + log.topics[2]!.slice(26)), to: getAddress('0x' + log.topics[3]!.slice(26)), timestamp: Number(b.timestamp) };
+  },
+  getClaims: async (id) => {
+    const { readClaims } = await import('./claims.ts');
+    return readClaims(id, (await readPass(id)).claimCount);
+  },
   verifyUrl: (id, fp) => appUrl(`/verify?pass=${id}&fp=${fp}`),
 });
 const ACCEPT_TOPIC = keccak256(toHex('PassAccepted(uint256,address)'));
+const TRANSFER_TOPIC = keccak256(toHex('TransferAccepted(uint256,address,address)'));
 
 export async function usdcBalance(a: string): Promise<bigint> {
   return publicClient().readContract({ address: c().usdc, abi: ERC20, functionName: 'balanceOf', args: [a as Address] });

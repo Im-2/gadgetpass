@@ -3,6 +3,9 @@ import type { Hex } from 'viem';
 import { BadTerms, decodeTerms, depositUnits, termsHash, type Terms } from '../../terms/terms.ts';
 import { CONFIG } from '../../config.ts';
 import { PassState, acceptPass, findAcceptance, readPass, type PassView } from '../../chain/client.ts';
+import { chainNow, readClaims, readOwners, shopRecord, type ClaimView, type OwnerStep } from '../../chain/claims.ts';
+import type { ShopRecord } from '../../claims/words.ts';
+import { Activity, ShopRecordPanel } from '../claims.tsx';
 import type { AgreementData } from '../../pdf/agreement.ts';
 import { Pill, Reveal } from '../ui.tsx';
 import { parseHash } from '../router.tsx';
@@ -17,7 +20,7 @@ import { isPhone, metamaskMobileLink, okxMobileLink } from '../../wallet/links.t
 type Load =
   | { s: 'loading' }
   | { s: 'error'; msg: string }
-  | { s: 'ok'; chain: PassView; terms: Terms | null; termsError: string | null; match: boolean; consistent: boolean };
+  | { s: 'ok'; chain: PassView; terms: Terms | null; termsError: string | null; match: boolean; consistent: boolean; claims: ClaimView[]; owners: OwnerStep[]; record: ShopRecord | null; now: number };
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -31,11 +34,11 @@ export function PublicPass({ id }: { id: number }) {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [justAccepted, setJustAccepted] = useState(false);
 
-  const refresh = useCallback(async () => {
-    if (!CONFIG.ready) return setLoad({ s: 'error', msg: 'No network is set up on this copy of the app.' });
+  const refresh = useCallback(async (): Promise<Extract<Load, { s: 'ok' }> | null> => {
+    if (!CONFIG.ready) { setLoad({ s: 'error', msg: 'No network is set up on this copy of the app.' }); return null; }
     try {
       const chain = await readPass(id);
-      if (chain.state === PassState.None) return setLoad({ s: 'error', msg: `Pass ${id} does not exist on this network.` });
+      if (chain.state === PassState.None) { setLoad({ s: 'error', msg: `Pass ${id} does not exist on this network.` }); return null; }
       const frag = parseHash().query.get('t');
       let terms: Terms | null = null; let termsError: string | null = null;
       if (!frag) termsError = 'This link does not carry the full terms.';
@@ -43,11 +46,14 @@ export function PublicPass({ id }: { id: number }) {
       const match = !!terms && same(termsHash(terms), chain.conditionHash);
       const consistent = !!terms && match && same(terms.shopWallet, chain.shop) && terms.warrantyDays === chain.warrantyDays && depositUnits(terms.depositUsdc) === chain.deposit &&
         same(terms.primaryRepairer, chain.primaryRepairer) && same(terms.backupRepairer, chain.backupRepairer) && same(terms.contract, CONFIG.contract) && terms.chainId === CONFIG.chainId;
-      setLoad({ s: 'ok', chain, terms, termsError, match, consistent });
+      const [claims, owners, record, now] = await Promise.all([readClaims(id, chain.claimCount), chain.accepted ? readOwners(id) : Promise.resolve([]), shopRecord(chain.shop).catch(() => null), chainNow()]);
+      const ok = { s: 'ok' as const, chain, terms, termsError, match, consistent, claims, owners, record, now };
+      setLoad(ok);
       if (chain.accepted) setAccepted(await findAcceptance(id));
-    } catch (e) { setLoad({ s: 'error', msg: `Could not read from the network: ${(e as Error).message}` }); }
+      return ok;
+    } catch (e) { setLoad({ s: 'error', msg: `Could not read from the network: ${(e as Error).message}` }); return null; }
   }, [id]);
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const buildData = (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>): AgreementData => ({
     passId: id, terms: l.terms!, fingerprint: l.chain.conditionHash, chainId: CONFIG.ready ? CONFIG.chainId : 0, contract: CONFIG.ready ? CONFIG.contract : '', processor: l.chain.processor, circuitId: l.chain.circuitId,
@@ -55,13 +61,20 @@ export function PublicPass({ id }: { id: number }) {
     verifyUrl: appUrl(`/verify?pass=${id}&fp=${l.chain.conditionHash}`),
   });
 
-  const download = async (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>) => {
+  /** A new owner's own copy: the hand-over transaction, the previous owner and the claims history up to that moment. */
+  const resaleData = (l: Extract<Load, { s: 'ok' }>): AgreementData | null => {
+    const t = [...l.owners].reverse().find((o) => o.kind === 'transferred');
+    if (!t || !l.terms) return null;
+    return { ...buildData(l, { tx: t.tx, owner: t.to, timestamp: t.at }), resale: { from: t.from!, history: l.claims.filter((c) => c.filedAt <= t.at) } };
+  };
+
+  const download = async (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>, data?: AgreementData) => {
     setPdfBusy(true);
     try {
       const { renderAgreement } = await import('../../pdf/render.ts');
-      const blob = await renderAgreement(buildData(l, a));
+      const blob = await renderAgreement(data ?? buildData(l, a));
       const url = URL.createObjectURL(blob);
-      const el = document.createElement('a'); el.href = url; el.download = `gadgetpass-agreement-${id}.pdf`; document.body.append(el); el.click(); el.remove();
+      const el = document.createElement('a'); el.href = url; el.download = `gadgetpass-agreement-${id}${data?.resale ? '-new-owner' : ''}.pdf`; document.body.append(el); el.click(); el.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } finally { setPdfBusy(false); }
   };
@@ -74,12 +87,10 @@ export function PublicPass({ id }: { id: number }) {
       await acceptPass(wallet.client, id);
       const a = await findAcceptance(id);
       if (!a) throw new Error('The acceptance was sent but could not be read back.');
-      const fresh = await readPass(id);
       const link = location.href;
       const m = JSON.parse(store.get('gp.links') || '{}'); m[id] = link; store.set('gp.links', JSON.stringify(m));
       setAccepted(a); setJustAccepted(true);
-      const next = { ...l, chain: fresh };
-      setLoad(next);
+      const next = (await refresh()) ?? l;
       await download(next, a);
     } catch (e) { setErr(friendlyError(e, 'send')); } finally { setBusy(false); }
   };
@@ -87,6 +98,13 @@ export function PublicPass({ id }: { id: number }) {
   if (load.s === 'loading') return <div className="wrap screen"><p className="muted" role="status">Reading pass {id} from the network…</p></div>;
   if (load.s === 'error') return <div className="wrap screen"><div className="notice" role="alert">{load.msg}</div></div>;
   const l = load;
+  const myCopy = !!wallet && same(wallet.address, l.chain.owner) && !!accepted && !same(accepted.owner, l.chain.owner) ? resaleData(l) : null;
+  const afterHandOver = async () => {
+    if (wallet) { const m = JSON.parse(store.get('gp.links') || '{}'); m[id] = location.href; store.set('gp.links', JSON.stringify(m)); }
+    const next = await refresh();
+    const d = next ? resaleData(next) : null;
+    if (next && d && accepted) await download(next, accepted, d);
+  };
   const canAccept = l.chain.state === PassState.Pending && !l.chain.accepted && l.chain.funded && !!l.terms && l.consistent;
 
   return (
@@ -113,6 +131,7 @@ export function PublicPass({ id }: { id: number }) {
             <p className="muted">Acceptance record <code>{short(accepted.tx)}</code></p>
             <div className="a-actions">
               {l.terms && l.consistent && <button className="pill" type="button" disabled={pdfBusy} onClick={() => download(l, accepted)}>{pdfBusy ? 'Preparing…' : 'Download the agreement (PDF)'}</button>}
+              {myCopy && l.consistent && <button className="pill" type="button" data-testid="download-new-owner" disabled={pdfBusy} onClick={() => download(l, accepted, myCopy)}>{pdfBusy ? 'Preparing…' : 'Download your own copy (PDF)'}</button>}
               <a className="pill" href={`#/verify?pass=${id}&fp=${l.chain.conditionHash}`}>Check this agreement</a>
             </div>
           </>
@@ -144,6 +163,8 @@ export function PublicPass({ id }: { id: number }) {
           </>
         )}
       </Reveal>
+      <Activity id={id} chain={l.chain} terms={l.terms} claims={l.claims} owners={l.owners} record={l.record} now={l.now} onChanged={async () => { await refresh(); }} onAccepted={afterHandOver} />
+      <ShopRecordPanel record={l.record} shop={l.chain.shop} />
       <p className="muted a-fine">A record of the agreed terms. Not a legal warranty or insurance. Fingerprint <code>{short(l.chain.conditionHash)}</code>.</p>
     </div>
   );
