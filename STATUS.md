@@ -48,7 +48,7 @@ States:
 | Item | State | How tested |
 | --- | --- | --- |
 | Start screen (Shop / Buyer / Repairer / Check a pass) | Live on mainnet | Browser script, local and live |
-| Public copy says "not live yet" on every app page, offers no wallet actions | Vercel mirror only | The Vercel mirror still serves the earlier public build: app pages say not live and offer no wallet actions. The DeWEB site has the mainnet build |
+| Public copy says "not live yet" on every app page, offers no wallet actions | Replaced | Both the DeWEB site and the Vercel mirror now serve the mainnet build (live wording, wallet actions against the real contract). The "not live yet" build is no longer served |
 | **Shop:** register gadget, deposit, QR code, dashboard, pass page | Tested locally | Fork build, browser script with test wallets (mock). Not with a real wallet |
 | **Buyer:** open pass from QR, read terms, accept, download signed PDF | Tested locally | Fork build, browser script with test wallets (mock) |
 | Public pass page (QR target) readable without a wallet | Tested locally | Fork build, browser script |
@@ -90,11 +90,11 @@ States:
 
 | Item | State | How tested |
 | --- | --- | --- |
-| Fully static build (two HTML files, hash routes) | Live on mainnet | Served by a server with no rewrites; same build live on Vercel |
+| Fully static build (two HTML files, hash routes) | Live on mainnet | Served by a server with no rewrites; the same mainnet build is on DeWEB and Vercel |
 | Cost estimate for DeWEB container and upload | Tested locally | Container fee 0.08 OKB read from the chain; upload gas now measured on a fork with the real build: 347,399,677 gas = 0.00695 OKB |
 | Publish to DeWEB | Live on mainnet | Published 2026-12-07 to `26.2.180.tape`; files verified against the chain on the status page |
 | TapeSend entries | Not built | Dropped (see `docs/tapeout-notes.md`) |
-| Vercel mirror (gadgetpass.vercel.app) | Live (earlier build) | https://gadgetpass.vercel.app serves the earlier public build (app pages say not live). Not redeployed with the mainnet build |
+| Vercel mirror (gadgetpass.vercel.app) | Live | Redeployed 2026-12-07 with the mainnet build (`npm run build:mainnet`, scanned: no test-wallet or fork code). Checked: same `index.html` as the build, pass page reads the real contract, only requests go to rpc.xlayer.tech, no cookies |
 
 ## Mainnet steps (build order 8, section 10)
 
@@ -125,6 +125,6 @@ Run on 2026-12-07. Details in `docs/mainnet-plan.md`.
 | Item | State | How tested |
 | --- | --- | --- |
 | Product, users, revenue model, why they pay | Not built | The hypothesis is in the spec; no write-up |
-| Access link | Live on mainnet | DeWEB link `https://26-2-180.tapekit.org/` opens on a phone and a laptop and a real wallet connects on it (tested by the project owner). Vercel mirror https://gadgetpass.vercel.app is the earlier build |
+| Access link | Live on mainnet | DeWEB link `https://26-2-180.tapekit.org/` opens on a phone and a laptop and a real wallet connects on it (tested by the project owner). Vercel mirror https://gadgetpass.vercel.app serves the same mainnet build |
 | Processor address and circuit ID | Live on mainnet | On the Docs page and in `docs/tapeout-notes.md` |
 | Demo video (3 minutes or less) | Built, not published | Rendered locally (2:54.8, 1080p, narrated, captions and .srt); not committed; link placeholder in README |

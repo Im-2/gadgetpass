@@ -43,6 +43,10 @@ The 0.08 is exact. The upload figure is an estimate: the gas per byte (220) was 
 
 Deployed `web/dist-public` (built with no `deployments/local.json`, so no network is configured) to the Vercel Hobby plan as project `gadgetpass`, address https://gadgetpass.vercel.app. No environment variables, no custom domain, no add-ons. App pages show "not live yet" and offer no wallet actions until a mainnet contract exists. The public build was scanned for test-wallet strings, the local fork address and RPC, and key words: none found.
 
+### Redeployed with the mainnet build (2026-12-07)
+
+The mirror now serves `web/dist-mainnet` (built with `npm run build:mainnet`, scanned with `scripts/mainnet/scan-build.ts`: no test-wallet or fork code; off-chain references are only the X and GitHub footer links). Deployed with `vercel link --yes --project gadgetpass` and `vercel deploy --prod --yes` from that folder. The served `index.html` is byte-identical to the build. The app reads the real contract `0xfcBA28d0f24bccf8c904f861Ff95e284C6508a5C`; the only requests leave to `rpc.xlayer.tech`; no cookies. Note: `vercel link` writes a `.env.local` (a short-lived Vercel token) into the folder it runs in; delete it before deploying. It was not served (`/.env.local` answers 404).
+
 ### Checks on the live mirror (2026-12-06)
 
 No cookies are set (checked in a browser and in the response headers on every page). The only browser storage is `gp.role` in localStorage. No request leaves the site's own origin. The public build contains no node address. The phone buttons that open a pass in the OKX Wallet or MetaMask app send the full page address, including the terms, to that wallet maker's link service when pressed.

@@ -7,7 +7,7 @@ A warranty and history pass for used phones, laptops and tablets, where the shop
 | What | Where |
 |---|---|
 | Site (main, on DeWEB) | https://26-2-180.tapekit.org/ · on-chain name `26.2.180.tape` · status page https://26-2-180.tapekit.org/.tape/status |
-| Mirror (Vercel) | https://gadgetpass.vercel.app · an earlier public build of the same site: its app pages say the app is not live and offer no wallet actions. Use the DeWEB site for the live app |
+| Mirror (Vercel) | https://gadgetpass.vercel.app · the same mainnet build as the DeWEB site, reading the same contract |
 | GadgetPass contract | `0xfcBA28d0f24bccf8c904f861Ff95e284C6508a5C` on X Layer mainnet (chain 196) |
 | Warranty rule | TapeOut circuit #26 on processor #180 (shangpeng), `0x7335a50819d44402e3D5E00239bBB80A13E7308F` |
 | Demo video | [link to be added](#) |
