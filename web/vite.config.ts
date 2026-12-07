@@ -35,7 +35,12 @@ function deploymentFile(mode: string, command: string): string {
 // from any host or folder (DeWEB, a gateway sub-domain, Vercel).
 export default defineConfig(({ mode, command }) => ({
   base: './',
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'mainnet-footer-note',
+    transformIndexHtml(html) {
+      return mode === 'mainnet' ? html.replace('GadgetPass is in development. The app is not live yet and works only in the demo: nothing here is real money.', 'GadgetPass is in development and has not been audited. It runs on X Layer with real USDC: use small amounts.') : html;
+    },
+  }],
   resolve: { alias: { 'deployment-config': deploymentFile(mode, command) } },
   server: { port: 5173, host: '127.0.0.1' },
   optimizeDeps: { include: ['jspdf', 'qrcode-generator', 'viem', 'viem/accounts'] },

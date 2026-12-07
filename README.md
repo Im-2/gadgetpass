@@ -41,8 +41,8 @@ Privacy: only addresses, hashes and small numbers go on-chain. No names, phone n
 | Circuit mint tx | `0x7746db4d0d31684c844d81cb38767f6fe41c3e2bb5690d99a45d0c04b30cf5b5` |
 | Circuit tapeout tx | `0xb3c8c9107f8b6db35fe1f0d71d22ae698b66953fa77f90dcd093522890f952e9` |
 | Deposit token | Circle native USDC, `0xB6CEceAB302E2E4948951eE7843FC24E92933061` ([source](https://developers.circle.com/stablecoins/usdc-contract-addresses)) |
-| GadgetPass contract (mainnet) | **Not yet deployed.** |
-| DeWEB site | **Not yet deployed.** |
+| GadgetPass contract (mainnet) | `0xfcBA28d0f24bccf8c904f861Ff95e284C6508a5C`, deployed in block 77,846,230, tx `0xf3a0da1da67ddf8ed1c72494a2020ff91ebd201856de3c419375b6a420d35264`. Not audited, no owner, cannot be upgraded |
+| DeWEB site | name `26.2.180.tape`, gateway `https://26-2-180.tapekit.org/` (status page `/.tape/status`), container `0x34B1AC580586c43a0bcBE08e480e62d63b56a78b`, name paid until 2036 |
 | Throwaway wallet that owns circuit #26 (public address only) | `0x0a3284655Db134132C15ecd00776949295Dae08a` |
 
 Circuit #26 is owned by a throwaway wallet. The NFT is meant to move to a team wallet before any launch.

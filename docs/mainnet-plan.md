@@ -86,3 +86,12 @@ Everything below is from TapeKit's `README.md` and `SPEC.md` at `ebf861b`, plus 
 - WalletConnect is not available (needs a relay and a project ID).
 - Deposits are locked at least 31 days when not paid out.
 - The contract is not audited, and it stays immutable once deployed: a bug cannot be fixed on the same address.
+
+## 5. Results of the real run (2026-12-07)
+
+- The 100-block log limit was fixed in the app, with no contract change (state reads, block search by recorded time, narrow windows). Tested through a proxy that rejects log queries over 100 blocks: 0 rejected.
+- Contract deployed: `0xfcBA28d0f24bccf8c904f861Ff95e284C6508a5C`, block 77,846,230, tx `0xf3a0da1da67ddf8ed1c72494a2020ff91ebd201856de3c419375b6a420d35264`. Gas cost 0.0000569 OKB, as planned.
+- Container opened and 24 files published to `26.2.180.tape` (bound for 120 months). Read back and matched.
+- `https://26-2-180.tapekit.org/` serves the site; `/.tape/status` reports the files verified.
+- Total OKB spent about 0.0918 (includes one re-publish after text fixes). Wallet balance left about 0.0100 OKB.
+- Not tested: a real wallet extension on the gateway, and any real-USDC flow.

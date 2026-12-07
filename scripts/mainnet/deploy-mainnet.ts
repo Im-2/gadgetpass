@@ -10,6 +10,9 @@ import { pub, wallet, test, IS_FORK, RPC, ROOT, USDC, PROCESSOR, CIRCUIT_ID, DEP
 
 const art = JSON.parse(readFileSync(path.join(ROOT, 'contracts/out/GadgetPass.sol/GadgetPass.json'), 'utf8'));
 const bytecode = art.bytecode.object as Hex;
+// The Foundry fork profile compiles for a newer EVM (cancun) into the same out/ folder. Deploy only the build the tests and the dry run used.
+const md = art.metadata?.settings ?? (art.rawMetadata ? JSON.parse(art.rawMetadata).settings : undefined);
+if (md?.evmVersion !== 'paris' || md?.optimizer?.runs !== 200 || md?.optimizer?.enabled !== true) throw new Error(`contracts/out is not the default build (evm ${md?.evmVersion}, optimizer ${JSON.stringify(md?.optimizer)}). Run: cd contracts && forge build --force`);
 const { client, address } = await wallet();
 if (IS_FORK) await test!.setBalance({ address, value: 10n ** 18n });
 const nonce = await pub.getTransactionCount({ address });
@@ -22,7 +25,7 @@ const bal = await pub.getBalance({ address });
 console.log(JSON.stringify({ rpc: RPC, fork: IS_FORK, from: address, nonce, willBeDeployedAt: predicted, constructorArgs: { usdc: USDC }, estimatedGas: String(gas), gasPriceWei: String(gasPrice), estimatedCostOKB: okb(gas * gasPrice), balanceOKB: okb(bal), bytecodeBytes: (bytecode.length - 2) / 2 }, null, 2));
 if (!arg('--send')) { console.log('\nPlan only. Nothing sent. Add --send to deploy.'); process.exit(0); }
 if (bal < gas * gasPrice * 2n && !IS_FORK) throw new Error('balance too low');
-const hash = await client.sendTransaction({ account: address, chain: undefined, to: undefined, data, gas: gas + gas / 5n });
+const hash = await client.sendTransaction({ account: client.account!, chain: undefined, to: undefined, data, gas: gas + gas / 5n });
 const r = await pub.waitForTransactionReceipt({ hash });
 if (r.status !== 'success' || r.contractAddress?.toLowerCase() !== predicted.toLowerCase()) throw new Error('deploy failed or address differs: ' + JSON.stringify(r));
 // read back what the chain says, not what we hoped

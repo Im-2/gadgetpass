@@ -1,0 +1,12 @@
+{
+  "note": "X Layer mainnet. Written by scripts/mainnet/deploy-mainnet.ts.",
+  "chainId": 196,
+  "rpc": "https://rpc.xlayer.tech",
+  "gadgetPass": "0xfcBA28d0f24bccf8c904f861Ff95e284C6508a5C",
+  "usdc": "0xB6CEceAB302E2E4948951eE7843FC24E92933061",
+  "processor": "0x7335a50819d44402e3D5E00239bBB80A13E7308F",
+  "circuitId": 26,
+  "deployTx": "0xf3a0da1da67ddf8ed1c72494a2020ff91ebd201856de3c419375b6a420d35264",
+  "deployBlock": 77846230,
+  "deployer": "0x0a3284655Db134132C15ecd00776949295Dae08a"
+}

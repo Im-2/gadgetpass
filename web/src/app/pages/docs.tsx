@@ -1,4 +1,5 @@
 import { COVERED_FAULTS, EXCLUSIONS } from '../../terms/terms.ts';
+import { CONFIG, LIVE } from '../../config.ts';
 import { Prose, type Section } from './prose.tsx';
 
 const PROCESSOR = '0x7335a50819d44402e3D5E00239bBB80A13E7308F';
@@ -166,11 +167,13 @@ const sections: Section[] = [
               <tr><th scope="row">TapeOut processor</th><td><code>{PROCESSOR}</code></td></tr>
               <tr><th scope="row">Warranty rule (circuit ID)</th><td>26</td></tr>
               <tr><th scope="row">USDC used for deposits</th><td><code>{USDC}</code></td></tr>
-              <tr><th scope="row">GadgetPass contract</th><td><b>Not yet deployed.</b> No mainnet address exists.</td></tr>
+              {LIVE && CONFIG.ready ? <tr><th scope="row">GadgetPass contract</th><td><code>{CONFIG.contract}</code> (deployed in block {CONFIG.deployBlock})</td></tr> : <tr><th scope="row">GadgetPass contract</th><td><b>Not yet deployed.</b> No mainnet address exists.</td></tr>}
+              {LIVE && CONFIG.ready && CONFIG.deployTx ? <tr><th scope="row">Deployment transaction</th><td><code>{CONFIG.deployTx}</code></td></tr> : null}
+              {LIVE ? <tr><th scope="row">This site's on-chain name</th><td><code>26.2.180.tape</code> (TapeKit gateway: 26-2-180.tapekit.org)</td></tr> : null}
             </tbody>
           </table>
         </div>
-        <p>The processor and the circuit are on X Layer today. The GadgetPass contract has only been run on a private test copy of the network on a computer, so nothing on this site holds or moves real money.</p>
+        {LIVE ? <p>The contract is deployed on X Layer and cannot be changed or upgraded: there is no owner and no admin. It has not been audited. It holds real USDC whenever a shop sets a deposit aside, so use small amounts.</p> : <p>The processor and the circuit are on X Layer today. The GadgetPass contract has only been run on a private test copy of the network on a computer, so nothing on this site holds or moves real money.</p>}
       </>
     ),
   },
@@ -193,9 +196,10 @@ const sections: Section[] = [
     title: 'Limits and known gaps',
     body: (
       <ul>
-        <li><b>The app is not live yet.</b> The contract is not deployed to mainnet, so on this public copy the app pages only explain this. The full flow has only been run on a private test copy of the network.</li>
-        <li>The screens for claims, findings, repairs, payouts, no-response and resale are built and have been run end to end only on a private test copy of the network, with simulated wallets and a fast-forwarded clock. They have not been used with real wallets or on the main network.</li>
-        <li>If neither repairer responds, the buyer is paid the deposit and the pass closes. This is a change from the first written plan, which sent the deposit back to the shop. It is only on the private test copy so far.</li>
+        {LIVE ? <li><b>The contract is live on X Layer but has barely been used.</b> It is not audited and cannot be changed once deployed, so a bug cannot be fixed at the same address. Use small amounts.</li> : <li><b>The app is not live yet.</b> The contract is not deployed to mainnet, so on this public copy the app pages only explain this. The full flow has only been run on a private test copy of the network.</li>}
+        <li>{LIVE ? 'The screens for claims, findings, repairs, payouts, no-response and resale have been run end to end on a private test copy of the network, with simulated wallets and a fast-forwarded clock, and the contract has been run through the same flows on a copy of the real network. They have not yet been used with real wallets and real money.' : 'The screens for claims, findings, repairs, payouts, no-response and resale are built and have been run end to end only on a private test copy of the network, with simulated wallets and a fast-forwarded clock. They have not been used with real wallets or on the main network.'}</li>
+        <li>The public X Layer nodes answer event queries for at most 100 blocks at a time, so the app does not scan the chain's history. Counts and lists come from the contract's current state. A payment record (its transaction) is searched for only in the first few minutes after it is due, so it may not be shown for an older payout; the payment itself always is. If a pass has been handed over more than once, only the latest hand-over is looked up, and only on the device that accepted it or soon after it happened.</li>
+        <li>If neither repairer responds, the buyer is paid the deposit and the pass closes. This is a change from the first written plan, which sent the deposit back to the shop. {LIVE ? 'The deployed contract works this way.' : 'It is only on the private test copy so far.'}</li>
         <li>A repairer sees the faults listed at the sale only if they have the pass link. A claim's written description stays on the owner's device, so the owner has to show or tell the repairer.</li>
         <li>Photos are not uploaded, so a buyer cannot see them. Only their fingerprints are kept.</li>
         <li>The serial-number fingerprint cannot be checked yet, and the secret it needs is kept only in the shop's browser and is not shown or backed up.</li>

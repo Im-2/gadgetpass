@@ -51,8 +51,15 @@ function toPass(id: number, p: Record<string, unknown>): PassView {
 }
 
 export async function readPass(id: number): Promise<PassView> {
-  return toPass(id, (await publicClient().readContract({ address: c().contract, abi, functionName: 'getPass', args: [BigInt(id)] })) as Record<string, unknown>);
+  try {
+    return toPass(id, (await publicClient().readContract({ address: c().contract, abi, functionName: 'getPass', args: [BigInt(id)] })) as Record<string, unknown>);
+  } catch (e) {
+    // the contract reverts (WrongState) for a pass number that was never created: show it as "does not exist", not as a network error
+    if (/WrongState/.test(String((e as Error).message))) return toPass(id, { state: 0, accepted: false, funded: false, category: 0, shop: ZERO_ADDR, owner: ZERO_ADDR, conditionHash: '0x' + '0'.repeat(64), serialCommitment: '0x' + '0'.repeat(64), deposit: 0n, startedAt: 0, warrantyDays: 0, primaryRepairer: ZERO_ADDR, backupRepairer: ZERO_ADDR, processor: ZERO_ADDR, circuitId: 0, responsePeriod: 0, repairPeriod: 0, claimCount: 0, pendingOwner: ZERO_ADDR });
+    throw e;
+  }
 }
+const ZERO_ADDR = '0x0000000000000000000000000000000000000000';
 
 /** Every pass, read from contract state in a few batched calls (Multicall3). No event scan. */
 export async function readAllPasses(): Promise<PassView[]> {

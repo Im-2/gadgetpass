@@ -3,7 +3,7 @@
 //   mainnet build -> mainnet.json (X Layer, written after the contract is deployed).
 import deployment from 'deployment-config';
 
-type Deployment = { chainId?: number; rpc?: string; gadgetPass?: string; usdc?: string; processor?: string; circuitId?: number; deployBlock?: number };
+type Deployment = { deployTx?: string; chainId?: number; rpc?: string; gadgetPass?: string; usdc?: string; processor?: string; circuitId?: number; deployBlock?: number };
 const d = deployment as Deployment;
 const MAINNET = import.meta.env.MODE === 'mainnet';
 
@@ -19,10 +19,15 @@ export const CONFIG = d.gadgetPass && d.chainId && d.rpc
       processor: d.processor as `0x${string}`,
       circuitId: d.circuitId as number,
       fromBlock: BigInt(d.deployBlock ?? 0),
+      deployBlock: d.deployBlock ?? 0,
+      deployTx: d.deployTx ?? '',
     }
   : ({ ready: false as const } as const);
 
 /** True only in the local-fork build (`vite --mode fork` / `npm run build:local`). The public and DeWEB builds are false, so test wallets are not in them. */
+/** True only in the mainnet build: the contract is on X Layer and real money moves. */
+export const LIVE = CONFIG.ready && !CONFIG.isLocal;
+
 export const LOCAL_FORK = import.meta.env.VITE_LOCAL_FORK === '1';
 
 export type ReadyConfig = Extract<typeof CONFIG, { ready: true }>;

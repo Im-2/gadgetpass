@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { LIVE } from '../config.ts';
 
 const Arrow = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">
@@ -51,7 +52,7 @@ export function Footer() {
           <li><a href="app.html#/">Open app</a></li>
         </ul>
         <div className="footer__mid">
-          <p className="footer__note">GadgetPass is in development. The app is not live yet and works only in the demo: nothing here is real money.</p>
+          <p className="footer__note">{LIVE ? 'GadgetPass is in development and has not been audited. It runs on X Layer with real USDC: use small amounts.' : 'GadgetPass is in development. The app is not live yet and works only in the demo: nothing here is real money.'}</p>
         </div>
         <ul className="footer__links" aria-label="More">
           <li><a href="app.html#/docs">Docs</a></li>

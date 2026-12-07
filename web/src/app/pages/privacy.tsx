@@ -1,3 +1,4 @@
+import { LIVE } from '../../config.ts';
 import { Prose, type Section } from './prose.tsx';
 
 const sections: Section[] = [
@@ -20,7 +21,7 @@ const sections: Section[] = [
       <>
         <p>GadgetPass collects nothing itself. The pages run entirely in your browser. What you type into the forms stays in your browser until you choose to record a pass, and then only the items listed below go anywhere.</p>
         <p>When you connect a wallet the page asks it for your wallet address and the network it is on. It does not ask for, see or store a private key or a seed phrase, and it never will. Do not type one into any page of this site.</p>
-        <p><b>This public copy contacts no node and no other server.</b> No network is set up in it, so the pages make no requests except to load their own files. Once the contract is on the main network, the app will read and record passes through a public X Layer node, which will be named on this page. Whoever runs that node can see your internet address and which pass numbers or wallet addresses you ask about, like any web server. Your wallet, when connected, talks to its own node as well.</p>
+        {LIVE ? <p><b>This copy reads and records through a public X Layer node.</b> The app talks to one server besides the host that served the pages: <code>https://rpc.xlayer.tech</code>, a public X Layer node run by OKX. Whoever runs that node can see your internet address and which pass numbers or wallet addresses you ask about, like any web server. A gateway such as tapekit.org may use its own list of nodes for its own reads. Your wallet, when connected, talks to its own node as well.</p> : <p><b>This public copy contacts no node and no other server.</b> No network is set up in it, so the pages make no requests except to load their own files. Once the contract is on the main network, the app will read and record passes through a public X Layer node, which will be named on this page. Whoever runs that node can see your internet address and which pass numbers or wallet addresses you ask about, like any web server. Your wallet, when connected, talks to its own node as well.</p> }
         <p>The pages themselves come from a web host, and a host can keep ordinary request logs (your internet address and the time). That is the host's, not GadgetPass's. The copy at gadgetpass.vercel.app is hosted by Vercel. A copy on DeWEB would be served from its own storage.</p>
       </>
     ),
@@ -86,6 +87,7 @@ const sections: Section[] = [
               <tr><td>Your chosen role (Shop, Buyer or Repairer)</td><td>So the app opens where you left off.</td><td>Until you clear this site's data in your browser.</td></tr>
               <tr><td>The pass links of passes you made or accepted, with their terms</td><td>So you can open them again.</td><td>Until you clear this site's data.</td></tr>
               <tr><td>The secret for each pass's serial number (shop only)</td><td>It is the other half of the serial-number fingerprint. No screen uses it yet and it is not shown to you.</td><td>Until you clear this site's data. If it is lost, a serial number can never be matched to the fingerprint. Nothing else is affected.</td></tr>
+              <tr><td>The hand-over transaction of a pass handed to you by a previous owner</td><td>So your own copy of the agreement can be rebuilt without searching the chain.</td><td>Until you clear this site's data.</td></tr>
               <tr><td>Which wallet you connected</td><td>So a reload reconnects quietly.</td><td>Until you close the tab.</td></tr>
             </tbody>
           </table>

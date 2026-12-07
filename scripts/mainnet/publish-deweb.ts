@@ -47,7 +47,7 @@ if (!arg('--send')) { console.log('\nPlan only. Nothing sent. Add --send to publ
 let gasTotal = 0n; const spent = { open: 0n, upload: 0n, bind: 0n };
 async function send(label: 'open' | 'upload' | 'bind', to: Hex, data: Hex, value = 0n) {
   const gas = await pub.estimateGas({ account: address, to, data, value });
-  const hash = await client.sendTransaction({ account: address, chain: undefined, to, data, value, gas: gas + gas / 10n });
+  const hash = await client.sendTransaction({ account: client.account!, chain: undefined, to, data, value, gas: gas + gas / 10n });
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== 'success') throw new Error(`${label} failed: ${hash}`);
   gasTotal += r.gasUsed; spent[label] += r.gasUsed;

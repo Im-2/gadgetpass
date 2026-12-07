@@ -44,6 +44,11 @@ export const abi = parseAbi([
 /** The wallet that sends. Real run: key from .env. Fork run: the throwaway address, impersonated (no key read). */
 export async function wallet(): Promise<{ client: WalletClient; address: Address }> {
   await assertChain();
+  // Fork only: FORK_TEST_KEY makes the fork run sign locally with a throwaway key, the same code path as the real run (impersonation skips signing).
+  if (IS_FORK && process.env.FORK_TEST_KEY) {
+    const account = privateKeyToAccount(process.env.FORK_TEST_KEY as Hex);
+    return { client: createWalletClient({ account, chain, transport: http(RPC) }), address: account.address };
+  }
   if (IS_FORK) {
     await test!.impersonateAccount({ address: DEPLOYER });
     return { client: createWalletClient({ account: DEPLOYER, chain, transport: http(RPC) }), address: DEPLOYER };

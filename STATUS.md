@@ -1,6 +1,6 @@
 # GadgetPass status
 
-Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-07 (fifth update: mainnet preparation, nothing sent; one blocker found, see Mainnet steps).
+Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-07 (sixth update: log-read fix, contract deployed, site published on DeWEB).
 
 States: **Done and tested** · **Built, not tested** · **Mocked or placeholder** · **Not started**.
 "Fork" means a private copy of X Layer run with anvil on one computer. No mainnet transaction has been made for GadgetPass itself.
@@ -93,22 +93,19 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 
 ## Mainnet steps (build order 8, section 10)
 
-Full figures and steps in `docs/mainnet-plan.md`. Nothing has been sent and no OKB spent.
+Run on 2026-12-07. Details in `docs/mainnet-plan.md`.
 
 | Item | State | How tested |
 | --- | --- | --- |
-| Funding figure | Done (estimate from measured gas) | **Send 0.0985 OKB** to the throwaway wallet (balance now 0.001847). Needed 0.087103 (0.08 container fee + 0.0071 gas) plus margin for one re-publish and a gas price rise. USDC for deposits is separate |
-| Dry run on a fork of mainnet with the real processor, USDC and circuit #26 | Done and tested | Deploy, open container, upload 24 files, activate name, read all files back (24 of 24 hashes match), then sale, claim, ruling, payout, not covered, no response, repair, resale and cancel all pass. Gas per call recorded |
-| Deploy script, publish script, build scan | Built, run on the fork only | `scripts/mainnet/` (plan by default, `--send` to spend) |
-| Mainnet build and config | Built and tested on the fork build | Build mode picks the network file; refuses wrong values and fork dry-run files. Scan of the dry-run build: no test-wallet code. Real address unknown until deploy |
-| Deploy GadgetPass to X Layer | Not started | Needs your go-ahead (costs OKB) |
-| Open container and publish to DeWEB | Not started | Needs your go-ahead; cost 0.08 + about 0.007 |
-| Real sale, claim, ruling and deposit payout on chain | Not started | Only done on the fork |
-| Test with separate shop, buyer, repairer and second-buyer wallets | Not started | Fork flow uses throwaway test wallets |
-| **BLOCKER: app reads events across the whole chain, but the public X Layer nodes allow only 100 blocks per query** | Found, not fixed | Measured against `rpc.xlayer.tech`, dRPC and thirdweb. Affects the pass page, shop dashboard counts, ruling and payout records on mainnet. The fork has no such limit, so it never showed. Fix is in `web/src/chain` only, no contract change |
-| "100% on-chain" badge | Decision needed | `index.html` has two footer links (X, GitHub) that TapeKit's static scan counts as off-chain |
-| Test on the real gateway | Not started | `https://26-2-180.tapekit.org/` answers; the site is not published, so nothing to open yet |
-| Public app pointed at mainnet | Not started | Public build has no network set (now guaranteed by build mode) |
+| Log-read fix (public nodes allow 100 blocks per query) | Done and tested | No scan from the deploy block: counts and lists from contract state (Multicall3); acceptance and ruling found by block search from the time the contract stores, then one 50-block query; payment record searched forward in at most 8 windows; latest hand-over from the device or the last 12 windows. Block search checked against the real mainnet node (exact block, 3 probes). Fork run through a proxy that rejects log queries over 100 blocks: 0 rejected, largest query 4 blocks. Unit tests 67, demo desktop and phone 67 passes, e2e and guard pass |
+| GadgetPass contract on X Layer | **Deployed** | `0xfcBA28d0f24bccf8c904f861Ff95e284C6508a5C`, block 77,846,230, tx `0xf3a0da1d...5264`. Read back: code 12,810 bytes matches the build, `token()` is the real USDC, `passCount()` 0. Gas 2,844,122 = 0.0000569 OKB, as planned. No audit |
+| Container opened, site published to `26.2.180.tape` | **Done** | Container `0x34B1...a78b`. 24 files read back from the chain, hashes match. Name paid until 2036 (fee 0) |
+| Open `https://26-2-180.tapekit.org/` and `/.tape/status` | Done | Site served by the official gateway; status: files verified against chain, activation live, no off-chain access at runtime, no blocked code. Node `rpc.xlayer.tech` works from the gateway |
+| Live site against the real contract, no USDC | Partly tested | Loading, routing (hash routes), Docs, Privacy, Verify, shop page reading the real contract (counts 0), non-existent pass message, wallet dialog: checked. Wallet connect checked only with a mock EIP-6963 wallet: no real wallet extension in this browser |
+| Real sale, claim, ruling and payout on mainnet | Not started | Needs real USDC in a shop wallet and separate wallets with OKB |
+| OKB spent | 0.091846 | Deploy 0.0000569; container fee 0.08 + gas 0.0000033; upload 0.006964; bind 0.0000037; re-publish after text fixes 0.004818. Throwaway wallet now holds 0.010001 OKB |
+| "100% on-chain" badge | Open decision | The footer links to X and GitHub appear as `http(s)://` text in the page, which the status scan may count as off-chain references and which can cost the badge. Not changed; decision needed whether to keep or remove those links |
+| Circuit NFT still in the throwaway wallet | Open | Meant to move to a team wallet before launch |
 
 ## GitHub (build order 9)
 
