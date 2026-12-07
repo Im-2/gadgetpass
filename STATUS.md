@@ -87,7 +87,7 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | --- | --- | --- |
 | Fully static build (two HTML files, hash routes) | Done and tested | Served by a server with no rewrites; same build live on Vercel |
 | Cost estimate for DeWEB container and upload | Done and tested | Container fee 0.08 OKB read from the chain; upload gas now measured on a fork with the real build: 347,399,677 gas = 0.00695 OKB |
-| Publish to DeWEB | Not started | No OKB spent |
+| Publish to DeWEB | Done | Published 2026-12-07, see Mainnet steps |
 | TapeSend entries | Not started | Dropped (see `docs/tapeout-notes.md`) |
 | Vercel mirror (gadgetpass.vercel.app) | Done and tested | Deployed 2026-12-06, redeployed 2026-12-07 with updated Docs and Privacy text from the public build; browser script against the live address, desktop and phone. Free (Hobby) plan, no add-ons. Shows "not live yet" on app pages |
 
@@ -101,7 +101,7 @@ Run on 2026-12-07. Details in `docs/mainnet-plan.md`.
 | GadgetPass contract on X Layer | **Deployed** | `0xfcBA28d0f24bccf8c904f861Ff95e284C6508a5C`, block 77,846,230, tx `0xf3a0da1d...5264`. Read back: code 12,810 bytes matches the build, `token()` is the real USDC, `passCount()` 0. Gas 2,844,122 = 0.0000569 OKB, as planned. No audit |
 | Container opened, site published to `26.2.180.tape` | **Done** | Container `0x34B1...a78b`. 24 files read back from the chain, hashes match. Name paid until 2036 (fee 0) |
 | Open `https://26-2-180.tapekit.org/` and `/.tape/status` | Done | Site served by the official gateway; status: files verified against chain, activation live, no off-chain access at runtime, no blocked code. Node `rpc.xlayer.tech` works from the gateway |
-| Live site against the real contract, no USDC | Partly tested | Loading, routing (hash routes), Docs, Privacy, Verify, shop page reading the real contract (counts 0), non-existent pass message, wallet dialog: checked. Wallet connect checked only with a mock EIP-6963 wallet: no real wallet extension in this browser |
+| Live site against the real contract, no USDC | Partly tested | Loading, routing (hash routes), Docs, Privacy, Verify, shop page reading the real contract (counts 0), non-existent pass message, wallet dialog: checked. Wallet connect: a real wallet connected on the gateway address (tested by the project owner on a phone and a laptop); I checked only with a mock wallet. Wallet-signed actions on mainnet remain untested |
 | Real sale, claim, ruling and payout on mainnet | Not started | Needs real USDC in a shop wallet and separate wallets with OKB |
 | OKB spent | 0.091846 | Deploy 0.0000569; container fee 0.08 + gas 0.0000033; upload 0.006964; bind 0.0000037; re-publish after text fixes 0.004818. Throwaway wallet now holds 0.010001 OKB |
 | "100% on-chain" badge | Open decision | The footer links to X and GitHub appear as `http(s)://` text in the page, which the status scan may count as off-chain references and which can cost the badge. Not changed; decision needed whether to keep or remove those links |
@@ -120,6 +120,6 @@ Run on 2026-12-07. Details in `docs/mainnet-plan.md`.
 | Item | State | How tested |
 | --- | --- | --- |
 | Product, users, revenue model, why they pay | Not started | The hypothesis is in the spec; no write-up |
-| Access link | Mocked or placeholder | The Vercel mirror is live but the app is not; DeWEB link does not exist |
+| Access link | Done and tested (by the project owner) | DeWEB link `https://26-2-180.tapekit.org/` is live and opens on a phone and a laptop, and a real wallet connects on the gateway address (tested by the project owner, reported in chat, not by me). Vercel mirror https://gadgetpass.vercel.app also live |
 | Processor address and circuit ID | Done and tested | On the Docs page and in `docs/tapeout-notes.md` |
 | Demo video (3 minutes or less) | Not started | |
