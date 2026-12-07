@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Hex } from 'viem';
 import { BadTerms, decodeTerms, depositUnits, termsHash, type Terms } from '../../terms/terms.ts';
 import { CONFIG } from '../../config.ts';
-import { PassState, acceptPass, findAcceptance, readPass, type PassView } from '../../chain/client.ts';
+import { PassState, acceptPass, acceptanceFromTx, findAcceptance, readPass, type PassView } from '../../chain/client.ts';
 import { chainNow, readClaims, readOwners, shopRecord, type ClaimView, type OwnerStep } from '../../chain/claims.ts';
 import type { ShopRecord } from '../../claims/words.ts';
 import { Activity, ShopRecordPanel } from '../claims.tsx';
@@ -46,10 +46,11 @@ export function PublicPass({ id }: { id: number }) {
       const match = !!terms && same(termsHash(terms), chain.conditionHash);
       const consistent = !!terms && match && same(terms.shopWallet, chain.shop) && terms.warrantyDays === chain.warrantyDays && depositUnits(terms.depositUsdc) === chain.deposit &&
         same(terms.primaryRepairer, chain.primaryRepairer) && same(terms.backupRepairer, chain.backupRepairer) && same(terms.contract, CONFIG.contract) && terms.chainId === CONFIG.chainId;
-      const [claims, owners, record, now] = await Promise.all([readClaims(id, chain.claimCount), chain.accepted ? readOwners(id) : Promise.resolve([]), shopRecord(chain.shop).catch(() => null), chainNow()]);
+      const acceptance = chain.accepted ? await findAcceptance(id, chain.startedAt).catch(() => null) : null;
+      const [claims, owners, record, now] = await Promise.all([readClaims(id, chain.claimCount), chain.accepted ? readOwners(chain, acceptance).catch(() => []) : Promise.resolve([]), shopRecord(chain.shop).catch(() => null), chainNow()]);
       const ok = { s: 'ok' as const, chain, terms, termsError, match, consistent, claims, owners, record, now };
       setLoad(ok);
-      if (chain.accepted) setAccepted(await findAcceptance(id));
+      if (chain.accepted) setAccepted(acceptance);
       return ok;
     } catch (e) { setLoad({ s: 'error', msg: `Could not read from the network: ${(e as Error).message}` }); return null; }
   }, [id]);
@@ -64,8 +65,9 @@ export function PublicPass({ id }: { id: number }) {
   /** A new owner's own copy: the hand-over transaction, the previous owner and the claims history up to that moment. */
   const resaleData = (l: Extract<Load, { s: 'ok' }>): AgreementData | null => {
     const t = [...l.owners].reverse().find((o) => o.kind === 'transferred');
-    if (!t || !l.terms) return null;
-    return { ...buildData(l, { tx: t.tx, owner: t.to, timestamp: t.at }), resale: { from: t.from!, history: l.claims.filter((c) => c.filedAt <= t.at) } };
+    if (!t || !t.tx || !t.at || !l.terms) return null;
+    const at = t.at;
+    return { ...buildData(l, { tx: t.tx, owner: t.to, timestamp: at }), resale: { from: t.from!, history: l.claims.filter((c) => c.filedAt <= at) } };
   };
 
   const download = async (l: Extract<Load, { s: 'ok' }>, a: NonNullable<typeof accepted>, data?: AgreementData) => {
@@ -84,8 +86,8 @@ export function PublicPass({ id }: { id: number }) {
     if (!chainOk) return setErr('Your wallet is on a different network. Switch to X Layer first.');
     setBusy(true); setErr('');
     try {
-      await acceptPass(wallet.client, id);
-      const a = await findAcceptance(id);
+      const tx = await acceptPass(wallet.client, id);
+      const a = await acceptanceFromTx(tx);
       if (!a) throw new Error('The acceptance was sent but could not be read back.');
       const link = location.href;
       const m = JSON.parse(store.get('gp.links') || '{}'); m[id] = link; store.set('gp.links', JSON.stringify(m));

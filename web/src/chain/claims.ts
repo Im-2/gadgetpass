@@ -1,8 +1,10 @@
 // Claims, rulings, payouts and resale: reading them from the chain and sending the contract's existing functions.
 // Nothing here changes the contract. Every function used is one the deployed contract already has.
-import { decodeFunctionData, keccak256, parseAbi, toHex, zeroHash, type Address, type Hex, type WalletClient } from 'viem';
+import { decodeFunctionData, getAddress, keccak256, parseAbi, toHex, zeroHash, type Address, type Hex, type WalletClient } from 'viem';
 import { CONFIG } from '../config.ts';
-import { gpAbi as abi, publicClient, readPass, type PassView } from './client.ts';
+import { gpAbi as abi, publicClient, readAllPasses, readPass, type PassView } from './client.ts';
+import { eventsAt, eventsForward, eventsRecent } from './logs.ts';
+import { store } from '../app/store.ts';
 import { ClaimState, findingByte, type ClaimLike, type Finding, type ShopRecord } from '../claims/words.ts';
 
 const cfg = () => { if (!CONFIG.ready) throw new Error('No network is configured.'); return CONFIG; };
@@ -15,21 +17,23 @@ export async function chainNow(): Promise<number> {
 
 export interface ClaimView extends ClaimLike { descriptionHash: Hex; photosHash: Hex; findingHash: Hex }
 
+const toClaim = (n: number, c: Record<string, unknown>): ClaimView => ({
+  no: n, state: Number(c.state) as ClaimState, eligible: c.eligible as boolean, daysAtFiling: Number(c.daysAtFiling), claimedFault: Number(c.claimedFault), findingFault: Number(c.findingFault),
+  reasonCode: Number(c.reasonCode), assessor: c.assessor as string, filedAt: Number(c.filedAt), findingAt: Number(c.findingAt), repairDeadline: Number(c.repairDeadline),
+  descriptionHash: c.descriptionHash as Hex, photosHash: c.photosHash as Hex, findingHash: c.findingHash as Hex,
+});
+
 export async function readClaims(id: number, count: number): Promise<ClaimView[]> {
-  const out: ClaimView[] = [];
-  for (let n = 1; n <= count; n++) {
-    const c = (await publicClient().readContract({ address: cfg().contract, abi, functionName: 'getClaim', args: [BigInt(id), BigInt(n)] })) as Record<string, unknown>;
-    out.push({
-      no: n, state: Number(c.state) as ClaimState, eligible: c.eligible as boolean, daysAtFiling: Number(c.daysAtFiling), claimedFault: Number(c.claimedFault), findingFault: Number(c.findingFault),
-      reasonCode: Number(c.reasonCode), assessor: c.assessor as string, filedAt: Number(c.filedAt), findingAt: Number(c.findingAt), repairDeadline: Number(c.repairDeadline),
-      descriptionHash: c.descriptionHash as Hex, photosHash: c.photosHash as Hex, findingHash: c.findingHash as Hex,
-    });
-  }
-  return out;
+  return (await readClaimsMany([{ id, claimCount: count }]))[0]!;
 }
 
-const events = async (eventName: string, args: Record<string, unknown>) =>
-  publicClient().getContractEvents({ address: cfg().contract, abi, eventName, args, fromBlock: cfg().fromBlock } as never) as Promise<{ transactionHash: Hex; blockNumber: bigint; args: Record<string, unknown> }[]>;
+/** The claims of several passes in a few batched state reads (Multicall3). */
+export async function readClaimsMany(passes: { id: number; claimCount: number }[]): Promise<ClaimView[][]> {
+  const calls = passes.flatMap((p) => Array.from({ length: p.claimCount }, (_, i) => ({ address: cfg().contract, abi, functionName: 'getClaim', args: [BigInt(p.id), BigInt(i + 1)] })));
+  const rs = calls.length ? ((await publicClient().multicall({ allowFailure: false, batchSize: 16_384, contracts: calls as never })) as unknown as Record<string, unknown>[]) : [];
+  let k = 0;
+  return passes.map((p) => Array.from({ length: p.claimCount }, (_, i) => toClaim(i + 1, rs[k++]!)));
+}
 
 const blockTime = async (n: bigint) => Number((await publicClient().getBlock({ blockNumber: n })).timestamp);
 
@@ -37,7 +41,9 @@ export interface Ruling { tx: Hex; by: string; at: number; /** What the repairer
 
 /** How a claim was decided: the transaction that carried the ruling, who sent it and the exact answers the rule was given. Public to anyone. */
 export async function readRuling(id: number, claimNo: number): Promise<Ruling | null> {
-  const [l] = await events('ClaimRuled', { passId: BigInt(id), claimNo: BigInt(claimNo) });
+  const claim = toClaim(claimNo, (await publicClient().readContract({ address: cfg().contract, abi, functionName: 'getClaim', args: [BigInt(id), BigInt(claimNo)] })) as Record<string, unknown>);
+  // the ruling happened at findingAt (a late claim is ruled by the contract when it is filed, and findingAt is set then too)
+  const [l] = await eventsAt('ClaimRuled', { passId: BigInt(id), claimNo: BigInt(claimNo) }, claim.findingAt);
   if (!l) return null;
   const at = await blockTime(l.blockNumber);
   const assessor = String(l.args.assessor);
@@ -54,8 +60,12 @@ export async function readRuling(id: number, claimNo: number): Promise<Ruling | 
   return { tx: l.transactionHash, by: assessor, at, finding };
 }
 
+/** The payment record. The contract does not store when the payout happened, only that it can happen after a known time, so this looks forward from that time in a few windows and gives up quietly (the payment itself is read from state and is always shown). */
 export async function readPayoutTx(id: number, claimNo: number): Promise<Hex | null> {
-  const [l] = await events('ClaimPaidOut', { passId: BigInt(id), claimNo: BigInt(claimNo) });
+  const pass = await readPass(id);
+  const claim = (await readClaims(id, claimNo))[claimNo - 1]!;
+  const notBefore = claim.state === ClaimState.Unassessed ? claim.filedAt + 2 * pass.responsePeriod : claim.repairDeadline;
+  const [l] = await eventsForward('ClaimPaidOut', { passId: BigInt(id), claimNo: BigInt(claimNo) }, notBefore);
   return l?.transactionHash ?? null;
 }
 
@@ -67,26 +77,47 @@ export async function rerunCircuit(processor: string, circuitId: number, finding
   return { covered: (b & 1) === 1, code: b >> 1, output: out };
 }
 
-export interface OwnerStep { kind: 'accepted' | 'transferred'; to: string; from?: string; at: number; tx: Hex }
-/** Who has owned the pass, oldest first. */
-export async function readOwners(id: number): Promise<OwnerStep[]> {
-  const steps: OwnerStep[] = [];
-  const acc = await events('PassAccepted', { passId: BigInt(id) });
-  for (const l of acc) steps.push({ kind: 'accepted', to: String(l.args.owner), at: await blockTime(l.blockNumber), tx: l.transactionHash });
-  const tr = await events('TransferAccepted', { passId: BigInt(id) });
-  for (const l of tr) steps.push({ kind: 'transferred', from: String(l.args.from), to: String(l.args.to), at: await blockTime(l.blockNumber), tx: l.transactionHash });
-  return steps.sort((a, b) => a.at - b.at);
+export interface OwnerStep { kind: 'accepted' | 'transferred' | 'now'; to: string; from?: string; at?: number; tx?: Hex }
+
+const TRANSFER_TOPIC = keccak256(toHex('TransferAccepted(uint256,address,address)'));
+const savedTransfers = (): Record<string, Hex> => { try { return JSON.parse(store.get('gp.transfers') || '{}'); } catch { return {}; } };
+/** Remembered on this device when the new owner accepts, so their own copy can be rebuilt later without searching the chain. */
+export const rememberTransfer = (id: number, tx: Hex) => store.set('gp.transfers', JSON.stringify({ ...savedTransfers(), [id]: tx }));
+
+/** A hand-over read from its own transaction (one receipt read). */
+export async function transferFromTx(id: number, tx: Hex): Promise<OwnerStep | null> {
+  const r = await publicClient().getTransactionReceipt({ hash: tx }).catch(() => null);
+  const log = r?.logs.find((l) => l.address.toLowerCase() === cfg().contract.toLowerCase() && l.topics[0] === TRANSFER_TOPIC && BigInt(l.topics[1]!) === BigInt(id));
+  if (!r || r.status !== 'success' || !log) return null;
+  return { kind: 'transferred', from: getAddress('0x' + log.topics[2]!.slice(26)), to: getAddress('0x' + log.topics[3]!.slice(26)), at: await blockTime(r.blockNumber), tx };
 }
 
-/** A shop's public counts, read from events alone. Plain numbers, no rating. */
+/** The latest hand-over: from the saved transaction on this device, else from the last few minutes of the chain. Null when neither finds it. */
+export async function findLatestTransfer(id: number, owner: string): Promise<OwnerStep | null> {
+  const saved = savedTransfers()[id];
+  if (saved) { const t = await transferFromTx(id, saved); if (t && t.to.toLowerCase() === owner.toLowerCase()) return t; }
+  const [l] = (await eventsRecent('TransferAccepted', { passId: BigInt(id) })).reverse();
+  return l ? { kind: 'transferred', from: String(l.args.from), to: String(l.args.to), at: await blockTime(l.blockNumber), tx: l.transactionHash } : null;
+}
+
+/** Who has owned the pass, oldest first. The first owner comes from the acceptance (found by time), the current owner from state.
+ *  Hand-overs are only listed when their record can be found without a long scan; otherwise the current owner is shown without a date. */
+export async function readOwners(pass: PassView, acceptance: { tx: Hex; owner: string; timestamp: number } | null): Promise<OwnerStep[]> {
+  const steps: OwnerStep[] = [];
+  if (acceptance) steps.push({ kind: 'accepted', to: acceptance.owner, at: acceptance.timestamp, tx: acceptance.tx });
+  if (!acceptance || acceptance.owner.toLowerCase() !== pass.owner.toLowerCase()) {
+    steps.push((await findLatestTransfer(pass.id, pass.owner)) ?? { kind: 'now', to: pass.owner });
+  }
+  return steps;
+}
+
+/** A shop's public counts, read from contract state: its passes and their claims. Plain numbers, no rating. */
 export async function shopRecord(shop: string): Promise<ShopRecord> {
-  const a = shop as Address;
-  const [sold, filed, ruled, nobody] = await Promise.all([
-    events('PassActivated', { shop: a }), events('ClaimFiled', { shop: a }), events('ClaimRuled', { shop: a }), events('ClaimUnassessed', { shop: a }),
-  ]);
-  const covered = ruled.filter((l) => l.args.covered === true).length;
-  const notCovered = ruled.length - covered;
-  return { sold: sold.length, claims: filed.length, covered, notCovered, noResponse: nobody.length, open: filed.length - ruled.length - nobody.length };
+  const mine = (await readAllPasses()).filter((p) => p.shop.toLowerCase() === shop.toLowerCase());
+  const all = (await readClaimsMany(mine)).flat();
+  const sold = mine.filter((p) => p.accepted && p.funded).length;
+  const covered = all.filter((c) => c.state === ClaimState.Covered || c.state === ClaimState.Repaired || c.state === ClaimState.PaidOut).length;
+  return { sold, claims: all.length, covered, notCovered: all.filter((c) => c.state === ClaimState.NotCovered).length, noResponse: all.filter((c) => c.state === ClaimState.Unassessed).length, open: all.filter((c) => c.state === ClaimState.Filed).length };
 }
 
 // ------------------------------------------------------------------ actions
@@ -111,7 +142,7 @@ export const attestRepair = (w: WalletClient, id: number) => call(w, 'attestRepa
 export const settleClaim = (w: WalletClient, id: number) => call(w, 'settle', [BigInt(id)]);
 export const markUnassessed = (w: WalletClient, id: number) => call(w, 'markUnassessed', [BigInt(id)]);
 export const offerTransfer = (w: WalletClient, id: number, to: string) => call(w, 'offerTransfer', [BigInt(id), to]);
-export const acceptTransfer = (w: WalletClient, id: number) => call(w, 'acceptTransfer', [BigInt(id)]);
+export const acceptTransfer = async (w: WalletClient, id: number) => { const h = await call(w, 'acceptTransfer', [BigInt(id)]); rememberTransfer(id, h); return h; };
 export const withdrawDeposit = (w: WalletClient, id: number) => call(w, 'withdrawDeposit', [BigInt(id)]);
 
 export async function passAndClaims(id: number): Promise<{ pass: PassView; claims: ClaimView[]; now: number }> {

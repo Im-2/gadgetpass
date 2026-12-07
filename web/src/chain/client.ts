@@ -19,6 +19,7 @@ export const chainDef = (c: ReadyConfig) => ({
   name: c.networkName,
   nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
   rpcUrls: { default: { http: [c.rpc] } },
+  contracts: { multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11' as Address } },
 });
 
 let pub: PublicClient | null = null;
@@ -37,29 +38,51 @@ export interface PassView extends ChainPass {
   id: number; state: PassState; accepted: boolean; funded: boolean; category: number; conditionHash: Hex; serialCommitment: Hex; claimCount: number; pendingOwner: string;
 }
 
-export async function readPass(id: number): Promise<PassView> {
-  const p = (await publicClient().readContract({ address: c().contract, abi, functionName: 'getPass', args: [BigInt(id)] })) as Record<string, unknown>;
-  const end = (await publicClient().readContract({ address: c().contract, abi, functionName: 'coverageEnd', args: [BigInt(id)] }).catch(() => 0n)) as bigint;
+function toPass(id: number, p: Record<string, unknown>): PassView {
+  const startedAt = Number(p.startedAt), warrantyDays = Number(p.warrantyDays);
   return {
     id, state: Number(p.state), accepted: p.accepted as boolean, funded: p.funded as boolean, category: Number(p.category),
     shop: p.shop as string, owner: p.owner as string, conditionHash: p.conditionHash as Hex, serialCommitment: p.serialCommitment as Hex, deposit: p.deposit as bigint,
-    startedAt: Number(p.startedAt), warrantyDays: Number(p.warrantyDays), primaryRepairer: p.primaryRepairer as string, backupRepairer: p.backupRepairer as string,
+    startedAt, warrantyDays, primaryRepairer: p.primaryRepairer as string, backupRepairer: p.backupRepairer as string,
     processor: p.processor as string, circuitId: Number(p.circuitId), responsePeriod: Number(p.responsePeriod), repairPeriod: Number(p.repairPeriod),
-    coverageEnd: Number(end), claimCount: Number(p.claimCount), pendingOwner: p.pendingOwner as string,
+    // same rule as the contract's coverageEnd(): the day it started plus the warranty days plus one
+    coverageEnd: startedAt === 0 ? 0 : startedAt + (warrantyDays + 1) * 86400, claimCount: Number(p.claimCount), pendingOwner: p.pendingOwner as string,
   };
+}
+
+export async function readPass(id: number): Promise<PassView> {
+  return toPass(id, (await publicClient().readContract({ address: c().contract, abi, functionName: 'getPass', args: [BigInt(id)] })) as Record<string, unknown>);
+}
+
+/** Every pass, read from contract state in a few batched calls (Multicall3). No event scan. */
+export async function readAllPasses(): Promise<PassView[]> {
+  const total = Number(await publicClient().readContract({ address: c().contract, abi, functionName: 'passCount' }));
+  if (!total) return [];
+  const rs = await publicClient().multicall({ allowFailure: false, batchSize: 16_384, contracts: Array.from({ length: total }, (_, i) => ({ address: c().contract, abi, functionName: 'getPass', args: [BigInt(i + 1)] })) as never }) as unknown as Record<string, unknown>[];
+  return rs.map((p, i) => toPass(i + 1, p));
 }
 
 export async function passCount(): Promise<number> {
   return Number(await publicClient().readContract({ address: c().contract, abi, functionName: 'passCount' }));
 }
 
-/** The acceptance event for a pass, with the transaction and block time. Null until the buyer has accepted. */
-export async function findAcceptance(id: number): Promise<{ tx: Hex; owner: string; timestamp: number } | null> {
-  const logs = await publicClient().getContractEvents({ address: c().contract, abi, eventName: 'PassAccepted', args: { passId: BigInt(id) }, fromBlock: c().fromBlock });
-  const l = logs[0];
+export interface Acceptance { tx: Hex; owner: string; timestamp: number }
+/** The acceptance of a pass, from the transaction that did it (one receipt read). */
+export async function acceptanceFromTx(tx: Hex): Promise<Acceptance | null> {
+  const r = await publicClient().getTransactionReceipt({ hash: tx }).catch(() => null);
+  const log = r?.logs.find((l) => l.address.toLowerCase() === c().contract.toLowerCase() && l.topics[0] === ACCEPT_TOPIC);
+  if (!r || r.status !== 'success' || !log) return null;
+  const b = await publicClient().getBlock({ blockNumber: r.blockNumber });
+  return { tx, owner: getAddress('0x' + log.topics[2]!.slice(26)), timestamp: Number(b.timestamp) };
+}
+
+/** The acceptance of a pass found without a scan: the pass records when it started (the moment of acceptance once the deposit is in), so only the few blocks around that time are searched. Null if not found. */
+export async function findAcceptance(id: number, startedAt: number): Promise<Acceptance | null> {
+  const { eventsAt } = await import('./logs.ts');
+  const l = (await eventsAt('PassAccepted', { passId: BigInt(id) }, startedAt))[0];
   if (!l || !l.transactionHash) return null;
-  const b = await publicClient().getBlock({ blockNumber: l.blockNumber! });
-  return { tx: l.transactionHash, owner: (l as unknown as { args: { owner: string } }).args.owner, timestamp: Number(b.timestamp) };
+  const b = await publicClient().getBlock({ blockNumber: l.blockNumber });
+  return { tx: l.transactionHash, owner: String(l.args.owner), timestamp: Number(b.timestamp) };
 }
 
 export const chainReader = (): ChainReader => ({
@@ -138,25 +161,24 @@ export async function acceptPass(w: WalletClient, id: number): Promise<Hex> {
 
 export interface ShopSummary { passes: PassView[]; sold: number; claims: number; open: number; paidOut: number; unassessed: number }
 
-/** A shop's passes and its record as plain counts, read from the contract's events. */
+/** A shop's passes and its record as plain counts, read from contract state (no event scan). */
 export async function shopSummary(shop: string): Promise<ShopSummary> {
-  const cfg = c();
-  const created = await publicClient().getContractEvents({ address: cfg.contract, abi, eventName: 'PassCreated', args: { shop: shop as Address }, fromBlock: cfg.fromBlock });
-  const ids = created.map((l) => Number((l as unknown as { args: { passId: bigint } }).args.passId));
-  const passes = await Promise.all(ids.map(readPass));
-  const sold = passes.filter((p) => p.accepted && p.funded).length;
-  const claims = passes.reduce((n, p) => n + p.claimCount, 0);
-  const open = passes.filter((p) => p.state === PassState.ClaimOpen).length;
-  const idSet = new Set(ids.map(BigInt));
-  const ev = async (eventName: string) => (await publicClient().getContractEvents({ address: cfg.contract, abi, eventName, fromBlock: cfg.fromBlock } as never)).filter((l) => idSet.has((l as unknown as { args: { passId: bigint } }).args.passId)).length;
-  const [paidOut, unassessed] = await Promise.all([ev('ClaimPaidOut'), ev('ClaimUnassessed')]);
-  return { passes: passes.reverse(), sold, claims, open, paidOut, unassessed };
+  const mine = (await readAllPasses()).filter((p) => p.shop.toLowerCase() === shop.toLowerCase());
+  const { readClaimsMany } = await import('./claims.ts');
+  const claimsOf = await readClaimsMany(mine);
+  const sold = mine.filter((p) => p.accepted && p.funded).length;
+  const claims = mine.reduce((n, p) => n + p.claimCount, 0);
+  const open = mine.filter((p) => p.state === PassState.ClaimOpen).length;
+  const all = claimsOf.flat();
+  // a deposit paid to the owner: a covered claim settled, or no response
+  const paidOut = all.filter((x) => x.state === 5 || x.state === 6).length;
+  const unassessed = all.filter((x) => x.state === 6).length;
+  return { passes: mine.reverse(), sold, claims, open, paidOut, unassessed };
 }
 
 /** Passes where this wallet is the buyer, or a named repairer. */
 export async function passesFor(addr: string, as: 'owner' | 'repairer'): Promise<PassView[]> {
-  const total = await passCount();
-  const all = await Promise.all(Array.from({ length: total }, (_, i) => readPass(i + 1)));
+  const all = await readAllPasses();
   const a = addr.toLowerCase();
   return all.filter((p) => (as === 'owner' ? p.owner.toLowerCase() === a : p.primaryRepairer.toLowerCase() === a || p.backupRepairer.toLowerCase() === a)).reverse();
 }

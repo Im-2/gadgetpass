@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test circuit/test/*.test.ts web/src/terms/*.test.ts web/src/pdf/*.test.ts",
+    "test": "node --test circuit/test/*.test.ts web/src/terms/*.test.ts web/src/pdf/*.test.ts web/src/claims/*.test.ts web/src/chain/*.test.ts",
     "typecheck": "tsc --noEmit",
     "circuit:build": "node circuit/src/build.ts",
     "tapeout:verify-live": "node scripts/tapeout/verify-live.ts",

@@ -301,7 +301,7 @@ function History({ claims, owners, chain }: { claims: ClaimView[]; owners: Owner
       <h4>Claims so far</h4>
       {claims.length ? <ul className="pv__bullets">{claims.map((c) => <li key={c.no}>{claimOneLine(c)}</li>)}</ul> : <p className="muted">No claims have been filed.</p>}
       <h4>Owners so far</h4>
-      <ul className="pv__bullets">{owners.map((o) => <li key={o.tx}>{o.kind === 'accepted' ? `Accepted by ${short(o.to)}` : `Passed from ${short(o.from!)} to ${short(o.to)}`} on {fmtDate(o.at)}</li>)}</ul>
+      <ul className="pv__bullets">{owners.map((o, i) => <li key={o.tx ?? `now${i}`}>{o.kind === 'accepted' ? `Accepted by ${short(o.to)}` : o.kind === 'transferred' ? `Passed from ${short(o.from!)} to ${short(o.to)}` : `Now owned by ${short(o.to)} (the date of the hand-over is not shown here)`}{o.at ? <> on {fmtDate(o.at)}</> : null}</li>)}</ul>
       <p className="muted">Deposit set aside: {Number(chain.deposit) / 1e6} USDC.</p>
     </div>
   );
