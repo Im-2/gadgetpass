@@ -99,6 +99,33 @@ contract GadgetPassForkTest is Base {
         assertEq(usdc.balanceOf(shop), DEPOSIT);
     }
 
+    function test_fork_noResponsePaysTheBuyerInRealUsdc() public {
+        uint256 id = _activePass(PROCESSOR_180, CIRCUIT_26);
+        vm.prank(buyer);
+        gp.fileClaim(id, 0, 0, 0);
+        vm.warp(block.timestamp + 2 * RESP + 1);
+        gp.markUnassessed(id);
+        assertEq(usdc.balanceOf(buyer), DEPOSIT);
+        assertEq(usdc.balanceOf(shop), 0);
+        assertEq(usdc.balanceOf(address(gp)), 0);
+        assertEq(uint8(gp.getPass(id).state), uint8(GadgetPass.PassState.Closed));
+    }
+
+    function test_fork_timelyNotCoveredRulingBlocksTheNoResponsePayout() public {
+        uint256 id = _activePass(PROCESSOR_180, CIRCUIT_26);
+        vm.prank(buyer);
+        gp.fileClaim(id, 0, 0, 0);
+        vm.warp(block.timestamp + 2 * RESP);
+        vm.prank(primary);
+        gp.submitFinding(id, _finding(0, true, false, false, false), 0); // liquid damage, ruled by the real circuit
+        assertEq(gp.getClaim(id, 1).reasonCode, 3);
+        vm.warp(block.timestamp + 2 * RESP + 1);
+        vm.expectRevert(GadgetPass.WrongState.selector);
+        gp.markUnassessed(id);
+        assertEq(usdc.balanceOf(buyer), 0);
+        assertEq(usdc.balanceOf(address(gp)), DEPOSIT);
+    }
+
     function test_fork_expiredAtFilingNeverCallsCircuit() public {
         uint256 id = _activePass(PROCESSOR_180, CIRCUIT_26);
         vm.warp(gp.coverageEnd(id));

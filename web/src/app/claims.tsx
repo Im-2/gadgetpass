@@ -225,9 +225,10 @@ function Decision({ id, claim, chain }: { id: number; claim: ClaimView; chain: P
 
 function Payout({ id, claim, chain }: { id: number; claim: ClaimView; chain: PassView }) {
   const [tx, setTx] = useState<Hex | null>(null);
-  useEffect(() => { if (claim.state === ClaimState.PaidOut) void readPayoutTx(id, claim.no).then(setTx).catch(() => {}); }, [id, claim.no, claim.state]);
-  if (claim.state !== ClaimState.PaidOut) return null;
-  return <div className="notice notice--ok" data-testid="paid-out"><b>Paid out.</b> {Number(chain.deposit) / 1e6} USDC went from the shop's deposit to the owner <code>{short(chain.owner)}</code>.{tx ? <> Payment record <code>{short(tx)}</code>.</> : null}</div>;
+  useEffect(() => { if (claim.state === ClaimState.PaidOut || claim.state === ClaimState.Unassessed) void readPayoutTx(id, claim.no).then(setTx).catch(() => {}); }, [id, claim.no, claim.state]);
+  if (claim.state !== ClaimState.PaidOut && claim.state !== ClaimState.Unassessed) return null;
+  const silent = claim.state === ClaimState.Unassessed;
+  return <div className="notice notice--ok" data-testid="paid-out"><b>{silent ? 'Paid out, no ruling.' : 'Paid out.'}</b>{silent ? ' Nobody responded in time. ' : ' '}{Number(chain.deposit) / 1e6} USDC went from the shop's deposit to the owner <code>{short(chain.owner)}</code>.{tx ? <> Payment record <code>{short(tx)}</code>.</> : null}</div>;
 }
 
 function ClaimCard({ id, claim, chain, terms, now, onChanged }: { id: number; claim: ClaimView; chain: PassView; terms: Terms | null; now: number; onChanged: ActivityProps['onChanged'] }) {
@@ -280,12 +281,12 @@ function ClaimCard({ id, claim, chain, terms, now, onChanged }: { id: number; cl
           <Err text={a.err} />
           <h4>What happens now</h4>
           <ul className="pv__bullets">
-            <li>Anyone can record that nobody responded. It closes this claim without a ruling.</li>
-            <li>The warranty keeps running. The owner can report the fault again until {fmtDate(chain.coverageEnd - 1)}.</li>
-            <li>The deposit of {Number(chain.deposit) / 1e6} USDC stays set aside under the pass. The shop cannot take it back until {fmtDate(chain.coverageEnd + GRACE)}, 30 days after the warranty ends.</li>
+            <li>Neither repairer reported in time, so there is no ruling. Anyone can now send the payment.</li>
+            <li>The deposit of {Number(chain.deposit) / 1e6} USDC is paid to the owner, and the claim and the pass are closed.</li>
+            <li>Had a repairer reported in time, the published rule would have decided. Silence is paid because the owner should not lose out when nobody answers.</li>
           </ul>
-          {need('Connect a wallet to record this.')}
-          {wallet && <div><Pill disabled={!chainOk || !!a.busy} onClick={() => send('none', () => markUnassessed(wallet.client, id))}>{a.busy ? 'Waiting for your wallet…' : 'Record that nobody responded'}</Pill></div>}
+          {need('Connect a wallet to send this payment.')}
+          {wallet && <div><Pill disabled={!chainOk || !!a.busy} onClick={() => send('none', () => markUnassessed(wallet.client, id))}>{a.busy ? 'Waiting for your wallet…' : 'Pay the owner (nobody responded)'}</Pill></div>}
         </div>
       )}
     </article>

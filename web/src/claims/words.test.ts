@@ -22,7 +22,7 @@ test('filed claim: first window, second window, then no response', () => {
   const c = claim({});
   const a = claimStatus(c, pass, 5000 + day); assert.deepEqual(a.actions, ['inspect']); assert.equal(a.until, 5000 + 3 * day);
   const b = claimStatus(c, pass, 5000 + 4 * day); assert.deepEqual(b.actions, ['inspect']); assert.equal(b.until, 5000 + 6 * day);
-  const d = claimStatus(c, pass, 5000 + 6 * day + 1); assert.deepEqual(d.actions, ['noResponse']);
+  const d = claimStatus(c, pass, 5000 + 6 * day + 1); assert.deepEqual(d.actions, ['noResponse']); assert.match(d.detail, /owner is paid/);
 });
 test('covered claim: repair window then payout', () => {
   const c = claim({ state: ClaimState.Covered, repairDeadline: 9000 });
@@ -31,11 +31,13 @@ test('covered claim: repair window then payout', () => {
   assert.match(claimStatus(c, pass, 9001).detail, /50 USDC/);
 });
 test('closed claims never leave a deposit unexplained', () => {
-  for (const state of [ClaimState.NotCovered, ClaimState.Repaired, ClaimState.Unassessed]) {
+  for (const state of [ClaimState.NotCovered, ClaimState.Repaired]) {
     const s = claimStatus(claim({ state, reasonCode: 3 }), pass, 6000);
     assert.deepEqual(s.actions, []); assert.match(s.detail, /deposit/i); assert.match(s.detail, /UTC/);
   }
   assert.match(claimStatus(claim({ state: ClaimState.PaidOut }), pass, 6000).detail, /paid to the owner/);
+  const none = claimStatus(claim({ state: ClaimState.Unassessed }), pass, 6000);
+  assert.deepEqual(none.actions, []); assert.match(none.detail, /50 USDC was paid to the owner/); assert.match(none.detail, /pass are closed/);
   assert.ok(pass.coverageEnd + GRACE > pass.coverageEnd);
 });
 test('report a fault only while running', () => {

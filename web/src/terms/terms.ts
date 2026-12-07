@@ -216,5 +216,5 @@ export const CLAIM_STEPS = [
   'A published rule answers Covered or Not covered, and gives the reason.',
   'If it is covered, the shop has the repair period to fix it. The owner or a repairer confirms the repair.',
   'If the repair is not done in time, anyone can trigger the payout and the deposit goes to the owner.',
-  'If neither repairer responds, the claim is marked unassessed and the deposit stays until the warranty ends plus a 30-day grace period, then returns to the shop.',
+  'If neither repairer responds in time, anyone can mark the claim unassessed. The deposit is then paid to the owner and the claim and the pass close.',
 ];

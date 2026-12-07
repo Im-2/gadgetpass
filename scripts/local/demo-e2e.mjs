@@ -141,22 +141,20 @@ for (const [tag, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]]) {
     const before = await record(b);
     await report(b, 2, 'Phone will not switch on.');
     await warp(7 * 86400); await b.reload(); await settle(b, 2500); await waitHeadline(b, /Nobody reported in time/);
-    ok(/Anyone can record that nobody responded/.test(await b.getByTestId('claim-1').innerText()), `${tag}: overdue claim explains what happens next`);
+    ok(/owner is paid/.test(await b.getByTestId('claim-1').innerText()) || /paid to the owner/.test(await b.getByTestId('claim-1').innerText()), `${tag}: overdue claim says the owner will be paid`);
     await shot(b, 'C-01-nobody-reported-in-time');
-    await b.getByRole('button', { name: 'Record that nobody responded' }).click(); await waitHeadline(b, /No response: claim closed/); await settle(b, 600);
-    const d = await b.getByTestId('claim-detail').first().innerText(); ok(/stays set aside/.test(d) && /report the fault again/.test(d), `${tag}: closed-as-no-response text: warranty runs, can report again, deposit set aside`);
-    await shot(b, 'C-02-no-response-closed');
-    ok(await b.getByRole('heading', { name: 'Report a fault' }).count() === 1 && await b.getByTestId('claim-fault').count() === 1, `${tag}: buyer can report again after no response`);
+    const bb = await usdc(WALLET.buyer);
+    await b.getByRole('button', { name: 'Pay the owner (nobody responded)' }).click(); await waitHeadline(b, /No response: deposit paid to the owner/); await settle(b, 800);
+    ok((await usdc(WALLET.buyer)) - bb === 50_000_000n, `${tag}: buyer received the 50 USDC deposit with no ruling`);
+    const d = await b.getByTestId('claim-detail').first().innerText(); ok(/paid to the owner/.test(d) && /pass are closed/.test(d), `${tag}: closed-as-no-response text: owner paid, claim and pass closed`);
+    ok(await b.getByTestId('paid-out').count() === 1, `${tag}: payout notice shown`);
+    await shot(b, 'C-02-no-response-paid');
+    ok(await b.getByTestId('report-unavailable').count() === 1 && await b.getByTestId('claim-fault').count() === 0, `${tag}: pass is closed, no new report form`);
     const rec = await record(b); ok(rec.noresponse === before.noresponse + 1, `${tag}: shop record: no response +1 (${JSON.stringify(before)} -> ${JSON.stringify(rec)})`);
-    // shop side: deposit becomes available 30 days after the warranty ends
+    // shop side: nothing left to take back
     await s.goto(link); await settle(s); await connect(s, 'shop'); await settle(s, 2500);
-    ok(await s.getByTestId('shop-deposit-wait').count() === 1, `${tag}: shop is told when the deposit can be taken back`);
-    await shot(s, 'C-03-shop-deposit-waiting');
-    const sb = await usdc(WALLET.shop);
-    await warp(125 * 86400); await s.reload(); await settle(s, 2500);
-    await s.getByRole('button', { name: 'Take the deposit back' }).click(); await s.getByRole('button', { name: 'Take the deposit back' }).waitFor({ state: 'detached', timeout: 120000 }); await s.getByText('Closed', { exact: true }).first().waitFor({ timeout: 60000 }); await settle(s, 800);
-    ok((await usdc(WALLET.shop)) - sb === 50_000_000n, `${tag}: shop took its 50 USDC deposit back after warranty + 30 days`);
-    await shot(s, 'C-04-shop-took-deposit-back');
+    ok(await s.getByRole('button', { name: 'Take the deposit back' }).count() === 0, `${tag}: shop has no deposit to take back`);
+    await shot(s, 'C-03-shop-sees-closed-pass');
   }
   // ---------------------------------------------------------------- D: the shop's public counts
   { const p = await who('record'); await p.goto(BASE + '/app.html#/shop'); await settle(p); await connect(p, 'shop'); await settle(p, 3000);

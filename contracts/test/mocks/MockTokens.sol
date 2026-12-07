@@ -20,13 +20,14 @@ interface ISettle {
     function settle(uint256) external;
     function withdrawDeposit(uint256) external;
     function fund(uint256) external;
+    function markUnassessed(uint256) external;
 }
 
 /// A token that tries to reenter the pass contract while a transfer is in progress.
 contract ReentrantToken is ERC20 {
     ISettle public target;
     uint256 public passId;
-    uint8 public mode; // 0 off, 1 settle, 2 withdraw, 3 fund
+    uint8 public mode; // 0 off, 1 settle, 2 withdraw, 3 fund, 4 markUnassessed
     bool public attempted;
     bool public reentryBlocked;
 
@@ -50,6 +51,8 @@ contract ReentrantToken is ERC20 {
                 try target.settle(passId) {} catch { reentryBlocked = true; }
             } else if (mode == 2) {
                 try target.withdrawDeposit(passId) {} catch { reentryBlocked = true; }
+            } else if (mode == 4) {
+                try target.markUnassessed(passId) {} catch { reentryBlocked = true; }
             } else {
                 try target.fund(passId) {} catch { reentryBlocked = true; }
             }

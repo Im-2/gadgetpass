@@ -1,6 +1,6 @@
 # GadgetPass status
 
-Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-07 (third update: claim, inspection, ruling, payout, no-response, resale and shop-record screens, fork only).
+Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-07 (fourth update: no response now pays the buyer; contract, screens, Docs and demo changed).
 
 States: **Done and tested** · **Built, not tested** · **Mocked or placeholder** · **Not started**.
 "Fork" means a private copy of X Layer run with anvil on one computer. No mainnet transaction has been made for GadgetPass itself.
@@ -13,7 +13,8 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | Cancel a pending pass (deposit refunded) | Done and tested | Foundry tests |
 | File a claim; late claim ruled Not covered by the contract | Done and tested | Foundry tests |
 | Repairer finding, ruling by the circuit, back-up repairer window | Done and tested | Foundry tests, including the real processor on a fork |
-| Repair confirmation, payout to owner (`settle`), unassessed claim | Done and tested | Foundry tests |
+| Repair confirmation, payout to owner (`settle`) | Done and tested | Foundry tests |
+| **No response pays the buyer:** after 2 x response time `markUnassessed` pays the deposit to the owner and closes the claim and the pass. Never calls the circuit; reentrancy-guarded; a timely repairer finding still decides; a late finding cannot undo it | Done and tested | Foundry: 69 passed. Fork profile (real USDC and processor): 10 passed. Not audited. Changed from the written plan (`GadgetPass.md` line 61); recorded in `docs/tapeout-notes.md` |
 | Deposit withdrawal after warranty end + 30 days | Done and tested | Foundry tests |
 | Resale (offer and accept transfer, history kept) | Done and tested | Foundry tests |
 | Shop score / counts | Done and tested | Plain counts from events: sold, claims, covered, not covered, no response. Compared with a direct read of the logs; checked to move by one after each step in the demo run |
@@ -51,7 +52,7 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | **Ruling:** Covered / Not covered with the plain reason, visible to anyone, "Check this ruling" re-runs the circuit | Done and tested | Demo run, covered and not-covered cases, no wallet needed to see it |
 | **Payout:** covered claim paid to the owner after the repair deadline; Not covered closes the claim, deposit stays set aside | Done and tested | Demo run, USDC balance checked |
 | **Confirm repair** (owner or repairer) | Built, not tested | Button exists; the demo does not press it |
-| **No response:** record "nobody responded", explanation, report again; shop takes the deposit back 30 days after the warranty ends | Done and tested | Demo run with the fork's clock moved forward. The buyer is NOT paid in this case (contract design, see Limits) |
+| **No response:** "Pay the owner (nobody responded)" button after the deadline; deposit goes to the owner, claim and pass close, payout notice shown, shop record shows no response +1, shop has nothing left to take back | Done and tested | Demo run, desktop and phone, on the fork with the clock moved forward. Buyer's USDC checked +50 |
 | **Resale:** owner offers the pass, new owner sees history and remaining warranty, accepts, gets own agreement copy | Done and tested | Demo run; the new owner's PDF verified on the verify page |
 | New-owner agreement PDF (names the hand-over and the history) | Done and tested | Unit tests (including tampering) and the demo run |
 | Cancel a pending pass (shop) | Not started | Contract can do it; no screen |

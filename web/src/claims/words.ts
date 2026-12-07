@@ -62,7 +62,7 @@ export function claimStatus(c: ClaimLike, p: PassLike, now: number): Status {
       const t2 = c.filedAt + 2 * p.responsePeriod;
       if (now <= t1) return { tone: 'wait', headline: 'Waiting for the repairer', detail: `The first-choice repairer has until ${fmtDate(t1)} to inspect the gadget and report. If they do not, the back-up repairer can step in until ${fmtDate(t2)}.`, until: t1, actions: ['inspect'] };
       if (now <= t2) return { tone: 'wait', headline: 'Waiting for the repairer (back-up can now report)', detail: `The first-choice repairer has not reported. Either repairer can report until ${fmtDate(t2)}.`, until: t2, actions: ['inspect'] };
-      return { tone: 'warn', headline: 'Nobody reported in time', detail: 'Neither repairer reported before the deadline. Anyone can now record that nobody responded. That closes this claim and nothing is stuck: see what happens next below.', actions: ['noResponse'] };
+      return { tone: 'warn', headline: 'Nobody reported in time', detail: `Neither repairer reported before the deadline, so the owner is paid. Anyone can now send the deposit of ${usd(p.deposit)} to the owner. That closes the claim and the pass.`, actions: ['noResponse'] };
     }
     case ClaimState.Covered: {
       if (now <= c.repairDeadline) return { tone: 'good', headline: 'Covered: the shop must repair it', detail: `The shop has until ${fmtDate(c.repairDeadline)} to get the gadget repaired. When it is repaired, the owner or a repairer confirms it and the claim closes. If the repair is not confirmed by then, the deposit of ${usd(p.deposit)} is paid to the owner.`, until: c.repairDeadline, actions: ['confirmRepair'] };
@@ -75,7 +75,7 @@ export function claimStatus(c: ClaimLike, p: PassLike, now: number): Status {
     case ClaimState.PaidOut:
       return { tone: 'closed', headline: 'Paid out', detail: `The deposit of ${usd(p.deposit)} was paid to the owner. The pass is closed.`, actions: [] };
     case ClaimState.Unassessed:
-      return { tone: 'closed', headline: 'No response: claim closed', detail: `Neither repairer reported in time, so this claim was closed without a ruling. ${stillRunning ? `Your warranty is still running until ${fmtDate(p.coverageEnd)}, so you can report the fault again. ` : ''}The deposit of ${usd(p.deposit)} stays set aside under the pass. The shop cannot take it back until ${fmtDate(shopMay)}.`, actions: [] };
+      return { tone: 'closed', headline: 'No response: deposit paid to the owner', detail: `Neither repairer reported in time, so there was no ruling, and the deposit of ${usd(p.deposit)} was paid to the owner. The claim and the pass are closed.`, actions: [] };
     default:
       return { tone: 'closed', headline: 'Unknown', detail: '', actions: [] };
   }
@@ -90,7 +90,7 @@ export function claimOneLine(c: ClaimLike): string {
     case ClaimState.NotCovered: return `${base}. Ruling: Not covered (${reasonLabel(c.reasonCode)}).`;
     case ClaimState.Repaired: return `${base}. Ruling: Covered. Repaired.`;
     case ClaimState.PaidOut: return `${base}. Ruling: Covered. Deposit paid to the owner.`;
-    case ClaimState.Unassessed: return `${base}. No ruling: nobody responded in time.`;
+    case ClaimState.Unassessed: return `${base}. No ruling: nobody responded in time. Deposit paid to the owner.`;
     default: return base;
   }
 }

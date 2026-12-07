@@ -131,7 +131,7 @@ contract GadgetPass is ReentrancyGuard {
 
     uint256 public constant MIN_PERIOD = 1 days;
     uint256 public constant MAX_PERIOD = 30 days;
-    /// Time after the coverage window closes before an unclaimed or unassessed deposit goes back to the shop.
+    /// Time after the coverage window closes before an unclaimed deposit goes back to the shop.
     uint256 public constant GRACE = 30 days;
     /// A warranty of N days covers claims filed on day 0..N. The circuit never sees days, and day 255 is always expired.
     uint16 public constant MAX_WARRANTY_DAYS = 254;
@@ -378,16 +378,20 @@ contract GadgetPass is ReentrancyGuard {
         emit ClaimRuled(passId, s.claimCount, s.shop, covered, code, msg.sender, findingHash);
     }
 
-    /// Neither repairer assessed in time. Anyone may record it. The deposit then follows the normal end-of-warranty rule.
-    function markUnassessed(uint256 passId) external {
+    /// Neither repairer assessed in time. Anyone may call this once both response windows have passed. The claim closes as
+    /// Unassessed and the deposit is paid to the owner, so silence from both repairers can never leave the buyer with nothing.
+    /// A finding submitted in time is the safeguard: it decides by the circuit as before. This path never calls the circuit.
+    function markUnassessed(uint256 passId) external nonReentrant {
         Pass storage s = _pass(passId);
         if (s.state != PassState.ClaimOpen) revert WrongState();
         Claim storage c = _claims[passId][s.claimCount];
         if (c.state != ClaimState.Filed) revert WrongState();
         if (block.timestamp <= uint256(c.filedAt) + 2 * uint256(s.responsePeriod)) revert TooEarly();
         c.state = ClaimState.Unassessed;
-        s.state = PassState.Active;
+        s.state = PassState.Closed;
         emit ClaimUnassessed(passId, s.claimCount, s.shop);
+        emit ClaimPaidOut(passId, s.claimCount, s.shop, s.owner, s.deposit);
+        token.safeTransfer(s.owner, s.deposit);
     }
 
     /// Owner confirms the repair, up to and including the deadline.

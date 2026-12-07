@@ -28,7 +28,7 @@ Privacy: only addresses, hashes and small numbers go on-chain. No names, phone n
 | Landing page (`web/`) | Built, runs locally. **Not deployed.** The photos are not in this repo (see below). |
 | App screens (`web/`, `/verify`, `/shop`) | Shells only. **Not connected to any network.** |
 | Dashboard, shop registration, QR code, buyer acceptance, signed-agreement PDF | **Not built yet.** |
-| Claim, inspection, ruling, payout, no-response and resale screens | Built and run end to end on the local fork only (`scripts/local/demo-e2e.mjs`). Not used with real wallets. |
+| Claim, inspection, ruling, payout, no-response and resale screens | Built and run end to end on the local fork only (`scripts/local/demo-e2e.mjs`). Not used with real wallets. No response pays the buyer (see `docs/tapeout-notes.md`). |
 | Public record page on DeWEB | **Not built yet.** |
 
 ## Addresses

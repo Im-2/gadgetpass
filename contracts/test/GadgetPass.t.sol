@@ -569,7 +569,7 @@ contract GadgetPassTest is Base {
         vm.prank(stranger);
         gp.markUnassessed(id);
         assertEq(uint8(gp.getClaim(id, 1).state), uint8(GadgetPass.ClaimState.Unassessed));
-        assertEq(uint8(gp.getPass(id).state), uint8(GadgetPass.PassState.Active));
+        assertEq(uint8(gp.getPass(id).state), uint8(GadgetPass.PassState.Closed));
         vm.expectRevert(GadgetPass.WrongState.selector); // not twice
         gp.markUnassessed(id);
     }
@@ -584,26 +584,63 @@ contract GadgetPassTest is Base {
         gp.markUnassessed(id2);
     }
 
-    function test_unassessed_depositStaysUntilEndPlusGraceThenShopWithdraws() public {
-        GadgetPass.CreateParams memory p = _params(address(proc), CIRCUIT);
-        p.warrantyDays = 10;
-        uint256 id = _activePassWith(p);
-        uint256 start = gp.getPass(id).startedAt;
-        vm.warp(start + 9 days);
-        vm.prank(buyer);
-        gp.fileClaim(id, 0, 0, 0);
-        vm.warp(block.timestamp + 2 * RESP + 1);
+    function test_unassessed_paysTheOwnerAndClosesThePass() public {
+        uint256 id = _filed();
+        uint256 filedAt = gp.getClaim(id, 1).filedAt;
+        uint256 owner0 = token.balanceOf(buyer);
+        uint256 shop0 = token.balanceOf(shop);
+        vm.warp(filedAt + 2 * RESP + 1);
+        vm.expectEmit(true, true, true, true);
+        emit GadgetPass.ClaimUnassessed(id, 1, shop);
+        vm.expectEmit(true, true, true, true);
+        emit GadgetPass.ClaimPaidOut(id, 1, shop, buyer, uint128(DEPOSIT));
+        vm.prank(stranger);
         gp.markUnassessed(id);
-        uint256 releaseAt = start + 11 days + GRACE;
-        vm.warp(releaseAt - 1);
+        assertEq(token.balanceOf(buyer), owner0 + DEPOSIT, "owner paid");
+        assertEq(token.balanceOf(shop), shop0, "shop gets nothing");
+        assertEq(token.balanceOf(address(gp)), 0, "nothing left in the contract");
+        assertEq(uint8(gp.getPass(id).state), uint8(GadgetPass.PassState.Closed));
+        // closed means closed: no second payout, no withdrawal, no new claim, no resale
         vm.prank(shop);
-        vm.expectRevert(GadgetPass.TooEarly.selector);
+        vm.expectRevert(GadgetPass.WrongState.selector);
         gp.withdrawDeposit(id);
-        assertEq(token.balanceOf(address(gp)), DEPOSIT);
-        vm.warp(releaseAt);
-        vm.prank(shop);
-        gp.withdrawDeposit(id);
-        assertEq(token.balanceOf(shop), DEPOSIT);
+        vm.expectRevert(GadgetPass.WrongState.selector);
+        gp.settle(id);
+        vm.prank(buyer);
+        vm.expectRevert(GadgetPass.WrongState.selector);
+        gp.fileClaim(id, 0, 0, 0);
+        vm.prank(buyer);
+        vm.expectRevert(GadgetPass.WrongState.selector);
+        gp.offerTransfer(id, stranger);
+    }
+
+    function test_unassessed_aTimelyFindingStillDecides() public {
+        // a repairer who answers inside the windows blocks the no-response payout, whatever the ruling
+        uint256 id = _filed();
+        uint256 filedAt = gp.getClaim(id, 1).filedAt;
+        GadgetPass.Finding memory f = _cleanFinding();
+        f.liquidDamage = true; // Not covered
+        vm.warp(filedAt + 2 * RESP); // the last moment the windows are open
+        vm.prank(primary);
+        gp.submitFinding(id, f, 0);
+        vm.warp(filedAt + 2 * RESP + 1);
+        vm.expectRevert(GadgetPass.WrongState.selector);
+        gp.markUnassessed(id);
+        assertEq(token.balanceOf(address(gp)), DEPOSIT, "deposit still set aside");
+        assertEq(uint8(gp.getPass(id).state), uint8(GadgetPass.PassState.Active));
+    }
+
+    function test_unassessed_lateFindingCannotUndoIt() public {
+        uint256 id = _filed();
+        uint256 filedAt = gp.getClaim(id, 1).filedAt;
+        vm.warp(filedAt + 2 * RESP + 1);
+        vm.prank(primary);
+        vm.expectRevert(GadgetPass.WindowClosed.selector);
+        gp.submitFinding(id, _cleanFinding(), 0);
+        gp.markUnassessed(id);
+        vm.prank(primary);
+        vm.expectRevert(GadgetPass.WrongState.selector);
+        gp.submitFinding(id, _cleanFinding(), 0);
     }
 
     // ============================================================ repair + settle
@@ -982,6 +1019,20 @@ contract GadgetPassTest is Base {
         assertEq(evil.balanceOf(shop), DEPOSIT);
     }
 
+    function test_reentrancy_markUnassessedBlocked() public {
+        ReentrantToken evil = new ReentrantToken();
+        GadgetPass g = new GadgetPass(IERC20(address(evil)));
+        uint256 id = _reentrantPass(evil, g);
+        vm.prank(buyer);
+        g.fileClaim(id, 0, 0, 0);
+        vm.warp(block.timestamp + 2 * RESP + 1);
+        evil.arm(address(g), id, 4);
+        g.markUnassessed(id);
+        assertTrue(evil.attempted());
+        assertTrue(evil.reentryBlocked(), "reentrant markUnassessed was rejected");
+        assertEq(evil.balanceOf(buyer), DEPOSIT, "paid once");
+    }
+
     // ============================================================== safe transfers
 
     function test_safeTransfer_falseReturnRevertsFunding() public {
@@ -1059,13 +1110,12 @@ contract GadgetPassTest is Base {
         vm.prank(primary);
         vm.expectRevert(GadgetPass.BadCircuitOutput.selector);
         gp.submitFinding(id, _cleanFinding(), 0);
-        // the claim falls through to "unassessed" and the deposit follows the normal end-of-warranty rule
+        // the claim falls through to "unassessed": this path never calls the circuit, so the deposit is paid to the owner
+        uint256 owner0 = token.balanceOf(buyer);
         vm.warp(block.timestamp + 2 * RESP + 1);
         gp.markUnassessed(id);
-        vm.warp(gp.coverageEnd(id) + GRACE);
-        vm.prank(shop);
-        gp.withdrawDeposit(id);
-        assertEq(token.balanceOf(shop), DEPOSIT);
+        assertEq(token.balanceOf(buyer), owner0 + DEPOSIT);
+        assertEq(token.balanceOf(address(gp)), 0);
     }
 
     function test_rogue_gasBombIsCapped() public {
