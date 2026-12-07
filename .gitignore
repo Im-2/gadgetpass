@@ -39,3 +39,6 @@ web/dist-public/
 
 
 web/dist-mainnet/
+
+# demo video work folder: scripts, audio, frames and renders (never committed)
+demo-video/
