@@ -1,22 +1,24 @@
-// Where the app points. Today that is only the local fork (a private copy of X Layer on this computer).
-// The file is written by scripts/local/deploy-local.ts and is not committed. No mainnet address exists yet.
-const found = import.meta.glob('./deployments/local.json', { eager: true, import: 'default' }) as Record<string, unknown>;
-const local = Object.values(found)[0] as
-  | { chainId: number; rpc: string; gadgetPass: string; usdc: string; processor: string; circuitId: number; deployBlock: number; wallets: string[] }
-  | undefined;
+// Where the app points. Which file is read is decided by the build mode (see vite.config.ts), not by what is on disk:
+//   public build -> none (the app pages say "not live yet"), fork build -> local.json (private test copy),
+//   mainnet build -> mainnet.json (X Layer, written after the contract is deployed).
+import deployment from 'deployment-config';
 
-export const CONFIG = local
+type Deployment = { chainId?: number; rpc?: string; gadgetPass?: string; usdc?: string; processor?: string; circuitId?: number; deployBlock?: number };
+const d = deployment as Deployment;
+const MAINNET = import.meta.env.MODE === 'mainnet';
+
+export const CONFIG = d.gadgetPass && d.chainId && d.rpc
   ? {
       ready: true as const,
-      networkName: 'Local test copy of X Layer',
-      isLocal: true,
-      chainId: local.chainId,
-      rpc: local.rpc,
-      contract: local.gadgetPass as `0x${string}`,
-      usdc: local.usdc as `0x${string}`,
-      processor: local.processor as `0x${string}`,
-      circuitId: local.circuitId,
-      fromBlock: BigInt(local.deployBlock),
+      networkName: MAINNET ? 'X Layer' : 'Local test copy of X Layer',
+      isLocal: !MAINNET,
+      chainId: d.chainId,
+      rpc: d.rpc,
+      contract: d.gadgetPass as `0x${string}`,
+      usdc: d.usdc as `0x${string}`,
+      processor: d.processor as `0x${string}`,
+      circuitId: d.circuitId as number,
+      fromBlock: BigInt(d.deployBlock ?? 0),
     }
   : ({ ready: false as const } as const);
 

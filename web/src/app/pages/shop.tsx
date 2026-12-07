@@ -235,7 +235,7 @@ export function ShopNew() {
             {err && <div className="notice" role="alert">{err}</div>}
             {step ? <p>{step}…</p> : <div><Pill type="submit" disabled={problems.length > 0 || !wallet || !chainOk}>Create pass and set aside the deposit</Pill></div>}
             {!wallet && <NeedWallet why="Creating a pass is signed from your wallet. You can fill in the form first." />}
-            <p className="muted">This uses {wallet?.kind === 'test' ? 'a test wallet on the local copy (mock money, nothing real)' : 'your connected wallet'}. You will set aside {t.depositUsdc || '0'} USDC as the shop's deposit.</p>
+            <p className="muted">This uses {LOCAL_FORK && wallet?.kind === 'test' ? 'a test wallet on the local copy (mock money, nothing real)' : 'your connected wallet'}. You will set aside {t.depositUsdc || '0'} USDC as the shop's deposit.</p>
           </div>
         </form>
         <aside className="a-preview" aria-label="Preview of what the buyer sees">

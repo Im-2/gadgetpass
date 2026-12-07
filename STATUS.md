@@ -1,6 +1,6 @@
 # GadgetPass status
 
-Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-07 (fourth update: no response now pays the buyer; contract, screens, Docs and demo changed).
+Mapped to sections 9 (build order) and 10 (done means) of `GadgetPass.md`. Last updated: 2026-12-07 (fifth update: mainnet preparation, nothing sent; one blocker found, see Mainnet steps).
 
 States: **Done and tested** · **Built, not tested** · **Mocked or placeholder** · **Not started**.
 "Fork" means a private copy of X Layer run with anvil on one computer. No mainnet transaction has been made for GadgetPass itself.
@@ -86,19 +86,29 @@ States: **Done and tested** · **Built, not tested** · **Mocked or placeholder*
 | Item | State | How tested |
 | --- | --- | --- |
 | Fully static build (two HTML files, hash routes) | Done and tested | Served by a server with no rewrites; same build live on Vercel |
-| Cost estimate for DeWEB container and upload | Done and tested | Container price read from the chain (0.08 OKB); upload part is an estimate |
+| Cost estimate for DeWEB container and upload | Done and tested | Container fee 0.08 OKB read from the chain; upload gas now measured on a fork with the real build: 347,399,677 gas = 0.00695 OKB |
 | Publish to DeWEB | Not started | No OKB spent |
 | TapeSend entries | Not started | Dropped (see `docs/tapeout-notes.md`) |
 | Vercel mirror (gadgetpass.vercel.app) | Done and tested | Deployed 2026-12-06, redeployed 2026-12-07 with updated Docs and Privacy text from the public build; browser script against the live address, desktop and phone. Free (Hobby) plan, no add-ons. Shows "not live yet" on app pages |
 
 ## Mainnet steps (build order 8, section 10)
 
+Full figures and steps in `docs/mainnet-plan.md`. Nothing has been sent and no OKB spent.
+
 | Item | State | How tested |
 | --- | --- | --- |
+| Funding figure | Done (estimate from measured gas) | **Send 0.0985 OKB** to the throwaway wallet (balance now 0.001847). Needed 0.087103 (0.08 container fee + 0.0071 gas) plus margin for one re-publish and a gas price rise. USDC for deposits is separate |
+| Dry run on a fork of mainnet with the real processor, USDC and circuit #26 | Done and tested | Deploy, open container, upload 24 files, activate name, read all files back (24 of 24 hashes match), then sale, claim, ruling, payout, not covered, no response, repair, resale and cancel all pass. Gas per call recorded |
+| Deploy script, publish script, build scan | Built, run on the fork only | `scripts/mainnet/` (plan by default, `--send` to spend) |
+| Mainnet build and config | Built and tested on the fork build | Build mode picks the network file; refuses wrong values and fork dry-run files. Scan of the dry-run build: no test-wallet code. Real address unknown until deploy |
 | Deploy GadgetPass to X Layer | Not started | Needs your go-ahead (costs OKB) |
+| Open container and publish to DeWEB | Not started | Needs your go-ahead; cost 0.08 + about 0.007 |
 | Real sale, claim, ruling and deposit payout on chain | Not started | Only done on the fork |
 | Test with separate shop, buyer, repairer and second-buyer wallets | Not started | Fork flow uses throwaway test wallets |
-| Public app pointed at mainnet | Not started | Public build has no network set |
+| **BLOCKER: app reads events across the whole chain, but the public X Layer nodes allow only 100 blocks per query** | Found, not fixed | Measured against `rpc.xlayer.tech`, dRPC and thirdweb. Affects the pass page, shop dashboard counts, ruling and payout records on mainnet. The fork has no such limit, so it never showed. Fix is in `web/src/chain` only, no contract change |
+| "100% on-chain" badge | Decision needed | `index.html` has two footer links (X, GitHub) that TapeKit's static scan counts as off-chain |
+| Test on the real gateway | Not started | `https://26-2-180.tapekit.org/` answers; the site is not published, so nothing to open yet |
+| Public app pointed at mainnet | Not started | Public build has no network set (now guaranteed by build mode) |
 
 ## GitHub (build order 9)
 

@@ -13,7 +13,8 @@ Sources: TapeKit `SPEC.md` and `kernel/src/config.js` at `ebf861b` (read 2026-12
 - Wallets and storage (§7): only under a real origin (the `tape://` scheme in a native shell, or a Service Worker gateway sub-domain). In the sandboxed preview mode there is no wallet and no storage. The app now falls back to memory when storage is refused, so reading, verifying and checking PDFs still work in preview; accepting a pass needs a wallet, so it needs a real origin.
 - Network (§7.5, §7.8): off-chain requests are blocked except the shell's node URLs. The app talks only to the X Layer RPC. `https://rpc.xlayer.tech` is in TapeKit's default X Layer node list. A different RPC would be blocked.
 - X Layer is supported (area code 2).
-- Static scan (§8): the built HTML and CSS contain no `http(s)://` references. The JavaScript contains documentation URLs inside the viem library (never fetched by this app).
+- Static scan (§8): the built `app.html` and CSS contain no `http(s)://` references. `index.html` now has two footer links (X, GitHub) that the scan counts as off-chain, so the "100% on-chain" badge would be lost (checked 2026-12-07). The JavaScript contains documentation URLs inside the viem library (never fetched by this app).
+- Reads: the public X Layer nodes reject `eth_getLogs` over more than 100 blocks (checked 2026-12-07); see `docs/mainnet-plan.md`.
 
 ## Where the full terms live
 Inside the pass link, after `?t=` in the fragment: deflate-compressed, base64url. The keccak-256 of the terms is the pass's existing `conditionHash`, read from the chain and compared in the browser. No server, no storage fee. Costs nothing.

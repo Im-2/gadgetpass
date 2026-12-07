@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "build:local": "tsc --noEmit && vite build --mode fork"
+    "build:local": "tsc --noEmit && vite build --mode fork",
+    "build:mainnet": "tsc --noEmit && vite build --mode mainnet --outDir dist-mainnet --emptyOutDir"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

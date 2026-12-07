@@ -36,3 +36,8 @@ web/src/deployments/local.json
 !web/.env.fork
 !web/.env.development
 web/dist-public/
+
+# mainnet network file: written by scripts/mainnet/deploy-mainnet.ts; remove this line when the real deployment is committed
+web/src/deployments/mainnet.json
+
+web/dist-mainnet/
